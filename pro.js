@@ -2,15 +2,16 @@
 const teams=['Rockets','Comets','Falcons','Tigers','Sharks','Lions','Storm'];
 const $all=s=>document.querySelectorAll(s);
 function lights(){
- quality=profile.graphics;resize();let night=profile.night;
- sun.intensity=night?1.2:1.92;sun.color.setHex(night?0xb8deff:0xffefdb);rim.intensity=night?2.05:1.05;
- scene.background.setHex(night?0x111833:0x98c6ec);scene.fog.color.setHex(night?0x1b2951:0xbbd6f3);
- scene.fog.density=night?.015:.008;
+ quality=profile.graphics;resize();let night=profile.night,rain=profile.weather;
+ hemi.intensity=night?.95:rain?1.5:1.2;hemi.color.setHex(night?0xc3d5ff:0xe3eeff);hemi.groundColor.setHex(night?0x47604a:0x7b9264);
+ sun.intensity=night?2.1:rain?.75:2.75;sun.color.setHex(night?0xe6f0ff:0xffedd2);rim.intensity=night?2.2:1.1;
+ scene.background.setHex(night?0x0a1024:rain?0x8b98a6:0x8fc3f0);scene.fog.color.setHex(night?0x1a2645:rain?0x98a4b0:0xbbd6f3);
+ scene.fog.density=(night?.009:.006)+(rain?.007:0);renderer.toneMappingExposure=night?1.2:1.08;wet.value=rain;
  renderer.shadowMap.enabled=quality>0;renderer.shadowMap.type=T.PCFSoftShadowMap;
  sun.position.set(-13,25,12);sun.castShadow=true;sun.shadow.mapSize.set(quality===2?2048:1024,quality===2?2048:1024);
  if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}
  Object.assign(sun.shadow.camera,{left:-27,right:27,top:23,bottom:-23,near:.2,far:71});sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.00045;sun.shadow.normalBias=.021;
- turf.material.needsUpdate=true;turf.material.color.setHex(night?0xa6c9de:0xd8dfd2);
+ turf.material.color.setHex(night?0xe2ecf0:0xffffff);scene.traverse(o=>{if(o.material)o.material.needsUpdate=true});
  for(let l of lamps)l.visible=!!night;
 }
 lights();
@@ -44,8 +45,8 @@ function hidePlay(){
  $('hud').classList.remove('clean');$('pen').hidden=$('skip').hidden=$('goal').hidden=true;$('caption').textContent=$('notice').textContent='';$('score').style.visibility='';$('pause').hidden=false;
 }
 function setting(label,key,choices){return '<div class="choice"><b>'+label+'</b><div class="row">'+choices.map((v,i)=>'<button data-key="'+key+'" data-index="'+i+'" class="'+(profile[key]===i?'on':'')+'">'+v+'</button>').join('')+'</div></div>'}
-function choose(container){for(let b of $all('[data-key]'))b.onclick=()=>{let k=b.dataset.key;profile[k]=+b.dataset.index;save();if(['hair','kit','boots','gold'].includes(k))refit();if(['graphics','night','ground'].includes(k)){lights();venue()}container()}}
-function settings(){popup('MATCH SETUP',setting('Difficulty','difficulty',['Easy','Normal','Hard'])+setting('Graphics','graphics',['Smooth','Balanced','High'])+setting('Rules','rules',['Arcade','Simulation'])+setting('Adaptive AI','adapt',['Off','On'])+setting('Venue','ground',['Adam Arena','Royal Park','Desert Crown'])+setting('Lighting','night',['Day','Night'])+setting('Commentary','voice',['Off','On'])+setting('Show AI thinking','aidebug',['Off','On'])+'<small>Commentary uses the English voice on this device when available. Choose Smooth if play feels slow.</small>');choose(settings)}
+function choose(container){for(let b of $all('[data-key]'))b.onclick=()=>{let k=b.dataset.key;profile[k]=+b.dataset.index;save();if(['hair','kit','boots','gold'].includes(k))refit();if(['graphics','night','ground','weather'].includes(k)){lights();venue()}container()}}
+function settings(){popup('MATCH SETUP',setting('Difficulty','difficulty',['Easy','Normal','Hard'])+setting('Graphics','graphics',['Smooth','Balanced','High'])+setting('Rules','rules',['Arcade','Simulation'])+setting('Adaptive AI','adapt',['Off','On'])+setting('Venue','ground',['Adam Arena','Royal Park','Desert Crown'])+setting('Lighting','night',['Day','Night'])+setting('Weather','weather',['Dry','Rain'])+setting('Commentary','voice',['Off','On'])+setting('Show AI thinking','aidebug',['Off','On'])+'<small>Commentary uses the English voice on this device when available. Choose Smooth if play feels slow.</small>');choose(settings)}
 function club(){
  popup('ADAM  /  10','<div class="stats">'+['Goals','Assists','Wins','Cups'].map((n,i)=>'<div class="summary"><b>'+[profile.goals,profile.assists,profile.wins,profile.cups][i]+'</b>'+n+'</div>').join('')+'</div>'+setting('Kit','kit',['Blue','Teal','Violet'])+setting('Hair','hair',['Short','Crop','Curls'])+setting('Boots','boots',['Fire','Lime','Black'])+setting('Celebrate','celebration',['Jump','Spin'])+'<small>Saved on this device · Level '+(profile.level+1)+' · '+profile.xp+' XP · '+profile.drills+' training medals</small>');choose(club)
 }

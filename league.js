@@ -31,22 +31,15 @@ for(let j=-25;j<25;j+=2.8)for(let s of [-1,1]){
  let x=j,z=s*11.98;for(let n=0;n<10;n++)box(extras,n%2?0x576d27:0x3f752d,x+rnd()*1.6,.008,z+rnd()*.14,.025,.075,.025)
 }
 batch(extras);styles.forEach(batch);
-let official=group();staff(official,0,0,0,0xffe900,false,false);batch(official);
-let fans=new T.InstancedMesh(new T.SphereGeometry(1,6,4),new T.MeshLambertMaterial(),740),dummy=new T.Object3D();
-let n=0;for(let row=0;row<5;row++)for(let i=-37;i<37;i++){
- let x=i*.75+rnd()*.14,y=1.95+row*.6+rnd()*.18,z=-16.76-row*.69;
- for(let head of [false,true]){dummy.position.set(x,y+(head?.36:0),z);dummy.scale.set(...(head?[.123,.156,.13]:[.253,.313,.17]));dummy.updateMatrix();fans.setMatrixAt(n,dummy.matrix);fans.setColorAt(n++,new T.Color(head?(rnd()<.45?0x704630:0xb88568):[0x125ad4,0x293656,0xf0f2f1,0x831931,0x3162b4][~~(rnd()*5)]))}}
-scene.add(fans);
 function venue(){
- styles.forEach((g,i)=>g.visible=i===profile.ground);
+ styles.forEach((g,i)=>g.visible=i===profile.ground);dress();
  for(let [p] of spectators)p.material.color.setHex([0xe0eafa,0xffe2cf,0xffdda6][profile.ground]);
  if(profile.ground===2){sun.color.setHex(profile.night?0xffecbe:0xffdfad);scene.fog.color.setHex(profile.night?0x241d40:0xf3cfac)}
  else if(profile.ground===1)scene.fog.density=profile.night?.021:.013;
 }
 function environment(dt){
- fans.visible=quality!==0;fans.position.y=Math.sin(elapsed*5)*(state==='goal'?.168:.023);banner.map.offset.x=(elapsed*.045)%1;banner.map.wrapS=T.RepeatWrapping;
- official.visible=entry<=0&&profile.rules===1&&!shootout&&!trainingMode&&state==='play';
- if(official.visible){official.position.lerp(V(ball.x*.55,0,clamp(ball.z*.5-5,-10,6)),1-Math.exp(-dt*2));official.rotation.y=Math.atan2(ball.x-official.position.x,ball.z-official.position.z)}
+ tickLook(dt,elapsed);banner.map.offset.x=(elapsed*.045)%1;banner.map.wrapS=T.RepeatWrapping;
+ refereeing(dt)
 }
 let summary,half,freeze=0,playType='',lastTouch=-1,style=0,spin=0,airtime=0,dynamicLevel=0,red=[],yellow=[],foulClock=0,formation,entry=0,angleChoice=0;
 function newFixture(){

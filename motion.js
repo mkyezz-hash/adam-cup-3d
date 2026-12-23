@@ -144,7 +144,8 @@ function motionLayer(p,t){
  }else if(n==='catch'||n==='punch'||n==='parry'){
  for(let a of p.arms)hand(a,.21,-1.04-(n==='catch'?.23:1.11)*pulse,-.34);
  }else if(['appeal','frustrated','hug','salute'].includes(n)){
- for(let a of p.arms)hand(a,n==='frustrated'?2.55*pulse:n==='salute'&&a.s===s?2.98*pulse:1.29*pulse,n==='hug'?-1.22*pulse:-.52*pulse,n==='frustrated'?-1.94*pulse:-.4);
+ if(n==='hug'){pulse=sat(u*4)*sat((1-u)*6);for(let a of p.arms)hand(a,mix(.2,.34,pulse),-1.32*pulse,-.3-.75*pulse)}
+ else for(let a of p.arms)hand(a,n==='frustrated'?2.55*pulse:n==='salute'&&a.s===s?2.98*pulse:1.29*pulse,-.52*pulse,n==='frustrated'?-1.94*pulse:-.4);
  body.rotation.x+=.22*pulse
  }
 }
@@ -161,6 +162,7 @@ function express(p,t,dt){
  let breath=.5+.5*Math.sin(t*9+p.i);
  for(let b of f.brows){b.position.y=.0045+.006*m.happy-.0035*m.cross+.002*m.puff;b.rotation.z=b.userData.s*(.12-.2*m.happy+.42*m.cross-.25*m.puff)}
  for(let c of f.lips){c.rotation.z=c.userData.s*(.05+.24*m.happy-.3*m.cross)*(1-m.puff*.7);c.position.y=-.066-.002*m.happy;c.scale.x=1+.25*m.happy}
+ let wink=(t+p.i*1.37)%(3.1+p.i*.23),shut=Math.max(0,1-Math.abs(wink-.09)/.09);for(let l of f.lids)l.rotation.x=.13*m.happy+.12*m.cross+.92*shut;
  let open=Math.max(.5*sat(m.happy*2-1),m.puff*(.45+.55*breath));
  f.mouth.scale.set(1+.3*m.happy-.25*m.puff,.02+open,.3+.7*sat(open*3));
  p.body.rotation.x+=.03*m.puff*(breath-.5)

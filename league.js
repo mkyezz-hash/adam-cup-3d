@@ -72,13 +72,13 @@ function restartSide(team){
 function setPiece(type,side,x,z){
  release();playType=type;freeze=1.45;spin=0;lastPass=false;hold=0;restart=1.1;assist=-1;
  ball.x=clamp(x,-HL+.55,HL-.55);ball.z=clamp(z,-HW+.55,HW-.55);ball.h=ball.vx=ball.vz=ball.vy=0;
- let id=type==='Goal kick'?side*5:nearest(side?6:1);if(type==='Throw-in')ball.h=1.7;owner=id;attacking=!side;active=side?nearest(1):id;manual=.8;
+ setUp=null;let id=type==='Goal kick'?side*5:nearest(side?6:1);if(type==='Throw-in')ball.h=1.7;owner=id;attacking=!side;active=side?nearest(1):id;manual=.8;
  for(let p of players){
  p.carry=false;p.kick=p.slide=p.vx=p.vz=p.speed=0;
  if(p.i===id){p.x=ball.x;p.z=ball.z;p.angle=Math.atan2((side?-15:15)-p.x,-p.z);continue}
  if(dist(p,ball)<3){p.x=clamp(p.x+(side?-3:3),-HL+2,HL-2);p.z=clamp(p.z*.7,-HW+2,HW-2)}
  }
- lastTouch=id;sound('start');message(type+' · '+(side?opponent:us()),1.5)
+ lastTouch=id;sound('start');beginSet(type,side,id);if(!setUp||side)message(type+' · '+(side?opponent:us()),1.5)
 }
 function offField(){
  let side=lastTouch>=5?1:0;
@@ -101,9 +101,11 @@ function offField(){
  }
  ball.x=front*(HL-.09);ball.vx*=-.68;return false
 }
-function foul(j){
+function foul(j,card=true){
  if(foulClock>0||!profile.rules||trainingMode||red.length>=2)return;
- foulClock=3;cue(players[j],'appeal',1.39);let sent=yellow.includes(j);if(sent)red.push(j);else yellow.push(j);
+ foulClock=3;cue(players[j],'appeal',1.39);
+ if(!card){setPiece('Free kick',j<5?1:0,ball.x,ball.z);if(!setUp||setUp.side)message('FOUL  ·  Free kick',2);return}
+ let sent=yellow.includes(j);if(sent)red.push(j);else yellow.push(j);
  summary.cards[j<5?0:1]++;if(sent)players[j].root.visible=false;
  setPiece('Free kick',j<5?1:0,ball.x,ball.z);official.card={t:2.1,red:sent};message('LAYLA  /  '+(sent?'RED':'YELLOW')+' CARD · '+(j<5?mateName(j):opponent+' '+shirtOf(j))+' · Free kick',2.5)
 }

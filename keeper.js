@@ -5,9 +5,9 @@ let guard=0,handHold=0; // seconds a keeper's throw is safe from rivals, and how
 const handSpot=V(),handTmp=V();
 function clearKeepers(){guard=0;for(let p of players)p.gk=REST()}
 // Adam's own keeper is reliable at every level. Rival keepers follow the difficulty.
-const gkLevel=(cpu,diff)=>cpu?diff*.62:1.5-profile.difficulty*.3;
-function ballPath(time){
- let b={x:ball.x,z:ball.z,h:ball.h,vx:ball.vx,vz:ball.vz,vy:ball.vy},s=spin,list=[],dt=.03;
+const gkLevel=(cpu,diff)=>cpu?diff*.5-.12:1.5-profile.difficulty*.4;
+function ballPath(time,from=ball,s=spin){
+ let b={x:from.x,z:from.z,h:from.h,vx:from.vx,vz:from.vz,vy:from.vy},list=[],dt=.03;
  for(let t=dt;t<=time;t+=dt){
  let ax=b.vx;b.vx-=s*b.vz*dt;b.vz+=s*Math.abs(ax)*dt;s*=1-dt*1.03;b.x+=b.vx*dt;b.z+=b.vz*dt;let k=1-dt*(b.h>.03?.15:.78);b.vx*=k;b.vz*=k;b.vy-=dt*9.81;b.h+=b.vy*dt;if(b.h<0){b.h=0;b.vy*=-.4}
  list.push({t,x:b.x,z:b.z,h:b.h})}
@@ -32,7 +32,7 @@ function keeperBrain(p,dt,diff){
  if(airtime<g.air)g.seen=false;g.air=airtime;
  if(danger&&!g.seen){ // a new shot: how long it takes to see it, and how well it is judged
  g.seen=true;let hidden=players.some(r=>r.i!==p.i&&r.i!==last&&r.root.visible&&(r.x-p.x)*(r.x-ball.x)<0&&Math.abs((r.x-p.x)*(ball.z-p.z)-(r.z-p.z)*(ball.x-p.x))/(dist(p,ball)||1)<.45);
- g.read=(drillTime?.2:skillOf(lvl,[.215,.17,.12]))+(hidden?.07:0);
+ g.read=(drillTime?.2:skillOf(lvl,[.215,.17,.12]))+(hidden?.07:0)+(players.some(r=>r.wall>0)?.09:0); // a wall blocks the view
  g.err=((Math.random()+Math.random()-1)*skillOf(lvl,[1.7,1.15,.62])-spin*skillOf(lvl,[1.4,.9,.4]))*sat((pace-7)/14)
  }
  // loose balls, through balls and crosses the keeper can reach first
@@ -94,7 +94,7 @@ function keeperTouch(p,diff){
 function giveRoom(p,dt){
  for(let q of players)if(q.i%5&&q.root.visible&&opp(q.i)!==opp(p.i)){let dx=q.x-p.x,dz=q.z-p.z,d=hyp(dx,dz);if(d<3.4){if(d<.05){dx=opp(p.i)?-1:1;dz=0;d=1}let m=Math.min(3.4-Math.min(d,3.4),dt*6.5);q.x=clamp(q.x+dx/d*m,-HL+.8,HL-.8);q.z=clamp(q.z+dz/d*m,-HW+.8,HW-.8)}}
 }
-const safeMate=p=>{let team=+opp(p.i),q=outfield(team).sort((a,b)=>passScore(p,b,false)-passScore(p,a,false))[0];return q&&laneGap(p,q,team)>1.9&&spaceAt(q,team)>2.8};
+const safeMate=p=>{let team=+opp(p.i),q=outfield(team).sort((a,b)=>passScore(p,b,false)-passScore(p,a,false))[0];return q&&laneGap(p,q,team)>2.5&&spaceAt(q,team)>3.4};
 function keeperRestart(p){
  if(p.dive||hold<.45)return;
  if(p.i===0&&!trainingMode){

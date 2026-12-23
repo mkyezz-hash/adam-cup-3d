@@ -14,7 +14,7 @@ function laneGap(a,b,team){ // distance from the nearest rival of `team` to the 
  return best
 }
 const spaceAt=(q,team)=>players.reduce((m,r)=>+opp(r.i)!==team&&r.root.visible?Math.min(m,dist(q,r)):m,9);
-function clearAI(){AI.clock=0;AI.key='';AI.press=[-1,-1];AI.cover=[-1,-1];for(let p of players)p.ai=null}
+function clearAI(){AI.clock=0;AI.key='';AI.press=[-1,-1];AI.cover=[-1,-1];AI.runWait=0;for(let p of players)p.ai=null;clearPlay()}
 // Keep a waiting spot out of the ball carrier's way.
 function clearOf(q,from,gap){let dx=q.x-from.x,dz=q.z-from.z,d=hyp(dx,dz);if(d>=gap)return q;if(d<.1){dx=0;dz=from.z>0?-1:1;d=1}return{x:from.x+dx/d*gap,z:from.z+dz/d*gap}}
 function job(p,name,x,z,speed){p.ai={job:name,x:clamp(x,-HL+2,HL-2),z:clamp(z,-HW+1.2,HW-1.2),speed}}
@@ -50,24 +50,24 @@ function defendShape(team,free,carrier,diff){
  if(human&&human.i%5&&(dist(human,carrier)<5.5||!mate||dist(human,carrier)<=dist(mate,carrier)+1))AI.press[team]=human.i;
  else{presser=mate;AI.press[team]=presser?.i??-1}
  if(presser){
-  let lead=.18+.05*diff,cpuSpeed=5.02+diff*.72+(style===0?.39:0);
+  let lead=.18+.05*diff,cpuSpeed=skillOf(diff,[5.1,6.4,7.6])+(style===0?.25:0);
   let aimAt=toGoal(carrier,.35);
-  job(presser,'press',aimAt.x+(carrier.vx||0)*lead,aimAt.z+(carrier.vz||0)*lead,team?cpuSpeed:5.35);
+  job(presser,'press',aimAt.x+(carrier.vx||0)*lead,aimAt.z+(carrier.vz||0)*lead,team?cpuSpeed:5.8);
   pool=pool.filter(p=>p!==presser)
  }
  let spot=toGoal({x:carrier.x+(carrier.vx||0)*.4,z:carrier.z+(carrier.vz||0)*.4},team?5.6:6.2),second=pick(pool,spot,AI.cover[team]);
  AI.cover[team]=second?.i??-1;
- if(second){job(second,'cover',spot.x,spot.z,(team?5.6:5.1)+diff*.35);pool=pool.filter(p=>p!==second)}
+ if(second){job(second,'cover',spot.x,spot.z,team?skillOf(diff,[4.9,6.3,7.6]):5.5);pool=pool.filter(p=>p!==second)}
  let threats=outfield(1-team).filter(q=>q.i!==carrier.i).sort((a,b)=>Math.abs(gx-a.x)-Math.abs(gx-b.x));
  for(let q of threats){
   if(!pool.length)break;
   let m=pick(pool,q,-1),at=toGoal(q,team?1.7:2.4-diff*.35);
-  job(m,'mark',at.x*.88+ball.x*.12,at.z*.85+ball.z*.15,(team?5.1:4.7)+diff*.3);pool=pool.filter(p=>p!==m)
+  job(m,'mark',at.x*.88+ball.x*.12,at.z*.85+ball.z*.15,team?skillOf(diff,[4.7,5.8,6.9]):5.2);pool=pool.filter(p=>p!==m)
  }
  for(let p of pool){let at=toGoal(ball,9);job(p,'protect',at.x,at.z+(p.i%5-2.5)*3,4.8)}
 }
 function looseShape(team,free,diff,chasing){
- let spot={x:clamp(ball.x+ball.vx*.25,-HL+1,HL-1),z:clamp(ball.z+ball.vz*.25,-HW+1,HW-1)},way=team?-1:1;
+ let spot=landing&&team?{x:landing.x,z:landing.z}:{x:clamp(ball.x+ball.vx*.25,-HL+1,HL-1),z:clamp(ball.z+ball.vz*.25,-HW+1,HW-1)},way=team?-1:1;
  let first=pick(free,spot,AI.press[team]),human=team===0?players[active]:null;
  if(chasing&&first&&!(human&&dist(human,spot)<=dist(first,spot)+1)){job(first,'chase',spot.x,spot.z,team?5.6+diff*.2:5.8);AI.press[team]=first.i}
  else first=null;
@@ -88,11 +88,13 @@ function teamBrain(dt,diff){
   else if(poss===team){
    AI.state[team]='attack';let carrier=held?players[owner]:{x:ball.x,z:ball.z};
    if(flight){ // the best placed team-mate runs onto the pass
-    let go={x:ball.x+ball.vx*.45,z:ball.z+ball.vz*.45},r=pick(mine.filter(p=>p.i!==last),go,-1),me=team===0&&!trainingMode?players[active]:null;
+    let go=landing||{x:ball.x+ball.vx*.45,z:ball.z+ball.vz*.45},r=pick(mine.filter(p=>p.i!==last),go,-1),me=team===0&&!trainingMode?players[active]:null;
     if(me&&(manual>0&&me.i!==last||dist(me,go)<6))r=null; // Adam's player is already the receiver
+    if(team&&passTo&&mine.includes(passTo))r=passTo;
     AI.press[team]=-1;
     if(r){job(r,'receive',go.x,go.z,6.4);mine=mine.filter(p=>p!==r)}
    }else AI.press[team]=-1;
+   if(team&&held)mine=startRun(team,mine,carrier,diff);
    attackShape(team,mine,carrier,diff)
   }else{
    AI.state[team]='defend';
@@ -108,21 +110,6 @@ function passScore(p,q,aim){
  if(aim)s+=19*(dir.x*(q.x-p.x)+dir.z*(q.z-p.z))/(d||1);
  else if(gap<.9)s-=6;
  return s
-}
-// What a CPU ball carrier does: 'shot', 'pass' or keep dribbling.
-function carrierChoice(p,diff){
- let team=+opp(p.i),goal={x:team?-HL:HL,z:0},range=dist(p,goal),pressure=spaceAt(p,team);
- let angleOk=Math.abs(p.z)<Math.abs(goal.x-p.x)*.95+2.5,clear=range<8||players.every(r=>+opp(r.i)===team||!(r.i%5)||!r.root.visible||(r.x-p.x)*(goal.x-p.x)<0||Math.abs((r.x-p.x)*(goal.z-p.z)-(r.z-p.z)*(goal.x-p.x))/range>.55);
- if(range<16.5+diff&&angleOk&&(clear||pressure<1.6||hold>2.4))return 'shot';
- if(range<20&&angleOk&&clear&&hold>1.1&&pressure<3)return 'shot';
- if(hold>5.3)return range<19?'shot':'pass';
- if(hold<reaction(diff)+.3)return null;
- let mates=outfield(team).filter(q=>q!==p);
- let open=mates.filter(q=>laneGap(p,q,team)>1.15&&dist(p,q)>3.5);
- if(!open.length)return null;
- if(pressure<2.3+diff*.35&&hold>.85-diff*.15)return 'pass';
- let ahead=open.some(q=>(q.x-p.x)*(team?-1:1)>5&&spaceAt(q,team)>3);
- return ahead&&hold>(style===2?.9:1.5)+Math.max(0,1-diff)*1.3?'pass':null
 }
 // Dribble toward goal, bending round whoever is in the way.
 function dribbleSpot(p){

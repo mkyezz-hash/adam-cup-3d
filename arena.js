@@ -305,18 +305,18 @@ function pose(p,t,dt){
  if(ready){p.body.rotation.x+=.23;for(let a of p.arms)a.upper.rotation.z=a.s*.68}
  if(p.jump>0){p.body.rotation.x-=p.jump*.68;for(let a of p.arms)a.upper.rotation.z=a.s*1.22}
  for(let a of p.arms)a.lower.rotation.y+=.13*Math.sin(u)*f;
- let dive=Math.sin(pi*(p.dive||0)/.74),slide=Math.sin(pi*(p.slide||0)/.52);
+ let dive=Math.sin(pi*(p.dive||0)/DIVE),slide=Math.sin(pi*(p.slide||0)/.52);
  if(dive>0){
- let v=1-p.dive/.74,reach=key(v,[0,0,.105,.16,.4,1,.68,1,1,0]),height=p.keeperH||.1;
- let roll=key(v,[0,0,.1,.08,.4,1.21,.66,1.49,.82,.85,1,0])*(1-.21*height);
+ let v=1-p.dive/DIVE,reach=key(v,[0,0,.08,.16,.29,1,.6,1,.86,.3,1,0]),height=p.keeperH||.1;
+ let roll=key(v,[0,0,.07,.08,.29,1.21,.48,1.49,.68,1.42,.87,.55,1,0])*(1-.21*height);
  p.rig.rotation.z=roll*p.side;
- p.rig.position.y=key(v,[0,0,.09,-.11,.38,.14+height*.39,.66,.18,.83,-.1,1,0]);
- for(let arm of p.arms){arm.upper.rotation.z=arm.s*(.49+2.39*reach);arm.lower.rotation.x=-.34;arm.upper.rotation.x=-.28}
- for(let l of p.legs){l.shin.rotation.x=.32+reach*(l.s===p.side?.67:.27);l.thigh.rotation.x=-.26*reach}
+ p.rig.position.y=key(v,[0,0,.065,-.11,.28,.14+height*.39,.48,.18,.68,.16,.87,-.2,1,0]);
+ for(let arm of p.arms){arm.upper.rotation.z=arm.s*(.49+2.39*reach);arm.lower.rotation.x=-.34;arm.upper.rotation.x=-.28;if(p.carry>.5){arm.upper.rotation.z=arm.s*.04;arm.upper.rotation.x=mix(-.55,-2.95,reach);arm.lower.rotation.x=mix(-1.65,-.2,reach);arm.lower.rotation.z=-arm.s*.25}}
+ for(let l of p.legs){l.shin.rotation.x=.32+reach*(l.s===p.side?.67:.27)+key(v,[0,0,.62,0,.85,1,1,0]);l.thigh.rotation.x=-.26*reach}
  }
  if(slide>0){p.rig.position.y-=.62*slide;p.body.rotation.x=-.71*slide;for(let l of p.legs){l.thigh.rotation.x=-1.38*slide;l.shin.rotation.x=l.s===1?.11:1.02}}
  if(p.trick>0)p.rig.rotation.y+=2*pi*smooth(p.trick/.48);
- if(p.carry&&!dive){for(let a of p.arms){a.upper.rotation.z=a.s*.03;a.upper.rotation.x=-.44;a.lower.rotation.x=-1.65}}
+ if(p.carry&&!dive){for(let a of p.arms){a.upper.rotation.z=a.s*.03;a.upper.rotation.x=-.44;a.lower.rotation.x=-1.65;a.lower.rotation.z=-a.s*.3}}
  motionLayer(p,t);express(p,t,dt);
  if(p.cheer){let jump=Math.max(0,Math.sin(t*8));p.rig.position.y=.33*jump;for(let a of p.arms){a.upper.rotation.z=a.s*(profile.celebration?1.52:2.53);a.lower.rotation.x=-.18}if(profile.celebration&&!showCup)p.rig.rotation.y+=t*3.5;if(showCup){p.rig.position.y=0;p.rig.rotation.y=0;for(let a of p.arms){a.upper.rotation.z=a.s*2.92;a.lower.rotation.x=-.42}}}
 }

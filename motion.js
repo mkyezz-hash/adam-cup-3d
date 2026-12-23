@@ -11,7 +11,7 @@ const kicks={
  lob:[.184,.32,.52,.86],cross:[.20,.33,.73,.91],heel:[.129,.28,.41,.6],
  shot:[.218,.38,.85,1.17],power:[.289,.442,1.02,1.36],curl:[.186,.35,.65,.99],
  chip:[.18,.31,.47,.83],half:[.124,.31,.54,.8],volley:[.12,.38,.75,1.22],
- header:[.112,.32,.12,.2],bicycle:[.18,.81,.9,1.5],throw:[.26,.37,0,0],roll:[.21,.35,0,0],penalty:[.31,.43,.9,1.23]
+ header:[.112,.32,.12,.2],bicycle:[.18,.81,.9,1.5],throw:[.26,.37,0,0],roll:[.21,.35,0,0],punt:[.34,.5,.8,1.45],penalty:[.31,.43,.9,1.23]
 };
 function cue(p,name,len,sign=1){
  p.anim={name,len,time:0,sign};return p.anim
@@ -29,7 +29,7 @@ function tickMotion(p,dt){
 }
 function queueStrike(p,kind,shot,power,angle,speed,range,vertical,air){
  let delta=wrap(angle-p.angle),heel=!shot&&kind==='pass'&&Math.abs(delta)>2.44&&!p.carry&&!playType;
- let name=air|| (p.carry?'roll':kind==='throw'?'throw':heel?'heel':kind==='shot'?(power>.86?'power':Math.abs(dir.z)>.48&&!opp(p.i)?'curl':'shot'):kind==='lob'&&Math.abs(p.z)>6?'cross':kind==='pass'&&range>13?'long':kind);
+ let name=air|| (p.carry?(kind==='punt'?'punt':kind==='lob'?'throw':'roll'):kind==='punt'?'long':kind==='throw'?'throw':heel?'heel':kind==='shot'?(power>.86?'power':Math.abs(dir.z)>.48&&!opp(p.i)?'curl':'shot'):kind==='lob'&&Math.abs(p.z)>6?'cross':kind==='pass'&&range>13?'long':kind);
  let facing=heel?angle+pi:angle,turn=wrap(facing-p.angle);
  let lateral=(ball.x-p.x)*Math.cos(facing)-(ball.z-p.z)*Math.sin(facing);
  let sign=Math.abs(lateral)>.055?Math.sign(lateral):p.lead;
@@ -38,7 +38,7 @@ function queueStrike(p,kind,shot,power,angle,speed,range,vertical,air){
  let action=cue(p,name,wind+recovery,sign);action.hit=wind;action.height=ball.h;
  let r=name==='header'?.214:name==='bicycle'?.14:heel?-.33:name==='throw'?.35:name==='roll'?.55:.456;
  let side=sign*(air?0:.13),sin=Math.sin(facing),cos=Math.cos(facing);
- let high=air?clamp(ball.h,.46,1.93):name==='throw'?1.99:name==='roll'?1.36:.014;
+ let high=air?clamp(ball.h,.46,1.93):name==='throw'?1.99:name==='roll'?.9:name==='punt'?.5:.014;
  pending={p,action,turn,start:p.angle,from:[ball.x,ball.z,ball.h],to:[p.x+r*sin+side*cos,p.z+r*cos-side*sin,high],vx:Math.sin(angle)*speed,vz:Math.cos(angle)*speed,vertical,shot};
  p.lead=-sign;p.speed=p.vx=p.vz=0;p.trick=0;p.carry=false;ball.vx=ball.vz=ball.vy=0
 }
@@ -141,8 +141,11 @@ function motionLayer(p,t){
  p.rig.position.y-=low*.57;body.rotation.x+=low*1.05;body.rotation.z+=s*low*.45;
  for(let l of p.legs){l.thigh.rotation.x=-low*1.25;l.shin.rotation.x=low*2.1}
  for(let a of p.arms)hand(a,.41+low*.68,-1.11*low,-.58)
+ }else if(n==='claim'){let w=key(u,[0,0,.28,1,.62,1,1,0]);for(let a of p.arms)hand(a,mix(.3,2.98,w),-.25*w,-.18);body.rotation.x-=.16*w;for(let l of p.legs)if(l.s===1)l.shin.rotation.x+=.9*w
+ }else if(n==='foot'){ // a low save with the boot
+ let w=key(u,[0,0,.22,1,.55,1,1,0]);p.rig.position.y-=.17*w;for(let l of p.legs){let hit=l.s===s;l.thigh.rotation.z=mix(l.thigh.rotation.z,l.s*(hit?.92:.12),w);l.thigh.rotation.x=mix(l.thigh.rotation.x,hit?-.1:-.75,w);l.shin.rotation.x=mix(l.shin.rotation.x,hit?.04:1.35,w);l.foot.rotation.y=l.s*(hit?1:0)*w}for(let a of p.arms)hand(a,.95*w+.3,-.3,-.4);body.rotation.z-=s*.25*w
  }else if(n==='catch'||n==='punch'||n==='parry'){
- for(let a of p.arms)hand(a,.21,-1.04-(n==='catch'?.23:1.11)*pulse,-.34);
+ for(let a of p.arms)hand(a,p.carry?.03:.21,-1.04-(n==='catch'?.23:1.11)*pulse,-.34);
  }else if(['appeal','frustrated','hug','salute'].includes(n)){
  if(n==='hug'){pulse=sat(u*4)*sat((1-u)*6);for(let a of p.arms)hand(a,mix(.2,.34,pulse),-1.32*pulse,-.3-.75*pulse)}
  else for(let a of p.arms)hand(a,n==='frustrated'?2.55*pulse:n==='salute'&&a.s===s?2.98*pulse:1.29*pulse,-.52*pulse,n==='frustrated'?-1.94*pulse:-.4);

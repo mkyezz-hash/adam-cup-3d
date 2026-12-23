@@ -46,17 +46,17 @@ turfMat.onBeforeCompile=s=>{
  s.uniforms.blades={value:blades};s.uniforms.wet=wet;
  s.fragmentShader='uniform sampler2D blades;uniform float wet;float ring(vec2 p,vec2 b){vec2 q=abs(p)-b;return abs(length(max(q,0.))+min(max(q.x,q.y),0.));}\n'+s.fragmentShader
  .replace('#include <map_fragment>',`#include <map_fragment>
- vec2 P=(vMapUv-.5)*vec2(51.2,32.),Q=abs(P);vec2 H=vec2(Q.x,P.y);
+ vec2 P=(vMapUv-.5)*vec2(64.,40.),Q=abs(P);vec2 H=vec2(Q.x,P.y);
  vec3 fine=texture2D(blades,P*.62).rgb,wide=texture2D(blades,P.yx*.171+.31).rgb;
  float away=clamp(length(vViewPosition)/26.,0.,1.);
  diffuseColor.rgb*=mix(fine*2.05,vec3(1.),away*.45)*(.72+wide*.57);
- vec2 mow=smoothstep(-.12,.12,sin(P*vec2(1.,.7854)));float inside=step(Q.x,22.)*step(Q.y,12.);
+ vec2 mow=smoothstep(-.12,.12,sin(P*vec2(1.,.7854)));float inside=step(Q.x,28.)*step(Q.y,15.5);
  diffuseColor.rgb*=1.+inside*((mow.x-.5)*.2+(mow.y-.5)*.07);diffuseColor.r*=1.+inside*(mow.x-.5)*.1;
- float D=min(ring(P,vec2(22.,12.)),Q.y<12.?Q.x:9.);
- D=min(D,abs(length(P)-3.7));D=min(D,max(length(P)-.08,0.));
- D=min(D,ring(H-vec2(18.5,0.),vec2(3.5,7.)));D=min(D,ring(H-vec2(20.8,0.),vec2(1.2,4.4)));
- D=min(D,max(length(H-vec2(16.5,0.))-.06,0.));if(H.x<15.)D=min(D,abs(length(H-vec2(16.5,0.))-3.));
- if(Q.x<22.&&Q.y<12.)D=min(D,abs(length(Q-vec2(22.,12.))-.82));
+ float D=min(ring(P,vec2(28.,15.5)),Q.y<15.5?Q.x:9.);
+ D=min(D,abs(length(P)-5.));D=min(D,max(length(P)-.08,0.));
+ D=min(D,ring(H-vec2(22.75,0.),vec2(5.25,9.5)));D=min(D,ring(H-vec2(26.4,0.),vec2(1.6,5.)));
+ D=min(D,max(length(H-vec2(19.4,0.))-.07,0.));if(H.x<17.5)D=min(D,abs(length(H-vec2(19.4,0.))-3.4));
+ if(Q.x<28.&&Q.y<15.5)D=min(D,abs(length(Q-vec2(28.,15.5))-.9));
  float soft=max(length(fwidth(P))*.7,.008),chalk=(1.-smoothstep(.052-soft,.052+soft,D))*min(1.,.052/soft*1.6);
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.89,.84)*(.7+fine.r*.6),chalk*.93);
  diffuseColor.rgb*=1.-wet*.24;`)
@@ -64,20 +64,20 @@ turfMat.onBeforeCompile=s=>{
  outgoingLight+=wet*glance*vec3(.13,.155,.18)*(.2+fine.g*1.6);
  #include <opaque_fragment>`)
 };
-const turf=plane(scene,turfMat,0,0,0,51.2,32);turf.receiveShadow=true;turf.rotation.x=-pi/2;
+const turf=plane(scene,turfMat,0,0,0,64,40);turf.receiveShadow=true;turf.rotation.x=-pi/2;
 const stands=group(),white=0xf7f8ff,navy=0x102037;
-box(stands,navy,0,-.14,0,98,.22,90);
+box(stands,navy,0,-.14,0,116,.22,100);
 let nets=[],spectators=[],banners=[],lamps=[];function lineSet(g,lines,color,opacity=1){let o=new T.LineSegments(new T.BufferGeometry().setFromPoints(lines),new T.LineBasicMaterial({color,transparent:opacity<1,opacity}));g.add(o);nets.push([o,o.geometry.attributes.position.array.slice()])}
 for(let s of [-1,1]){
- let l=[];for(let z of [-3.25,3.25]){shape(stands,tube,white,22*s,1.22,z,.06,2.44,.06);box(stands,white,23.4*s,1.22,z,.05,2.44,.05);
- for(let i=0;i<=10;i++)l.push(V(s*(22+i*.14),0,z),V(s*(22+i*.14),2.44,z));
- for(let i=0;i<=17;i++)l.push(V(22*s,i*.143,z),V(23.4*s,i*.143,z))}
- shape(stands,tube,white,22*s,2.44,0,.06,6.62,.06).rotation.x=pi/2;box(stands,white,23.4*s,2.44,0,.05,.05,6.5);
- for(let i=0;i<=46;i++){let z=i*6.5/46-3.25;l.push(V(22*s,2.44,z),V(23.4*s,2.44,z),V(23.4*s,2.44,z),V(23.4*s,0,z))}
- for(let i=0;i<=17;i++)l.push(V(23.4*s,i*.143,-3.25),V(23.4*s,i*.143,3.25));
- for(let i=0;i<=10;i++)l.push(V(s*(22+i*.14),2.44,-3.25),V(s*(22+i*.14),2.44,3.25));
+ let l=[];for(let z of [-3.25,3.25]){shape(stands,tube,white,HL*s,1.22,z,.06,2.44,.06);box(stands,white,(HL+1.4)*s,1.22,z,.05,2.44,.05);
+ for(let i=0;i<=10;i++)l.push(V(s*(HL+i*.14),0,z),V(s*(HL+i*.14),2.44,z));
+ for(let i=0;i<=17;i++)l.push(V(HL*s,i*.143,z),V((HL+1.4)*s,i*.143,z))}
+ shape(stands,tube,white,HL*s,2.44,0,.06,6.62,.06).rotation.x=pi/2;box(stands,white,(HL+1.4)*s,2.44,0,.05,.05,6.5);
+ for(let i=0;i<=46;i++){let z=i*6.5/46-3.25;l.push(V(HL*s,2.44,z),V((HL+1.4)*s,2.44,z),V((HL+1.4)*s,2.44,z),V((HL+1.4)*s,0,z))}
+ for(let i=0;i<=17;i++)l.push(V((HL+1.4)*s,i*.143,-3.25),V((HL+1.4)*s,i*.143,3.25));
+ for(let i=0;i<=10;i++)l.push(V(s*(HL+i*.14),2.44,-3.25),V(s*(HL+i*.14),2.44,3.25));
  lineSet(scene,l,0xffffff,.63);
- for(let t of [-1,1]){box(stands,white,22.07*s,.69,12.07*t,.03,1.38,.03);box(stands,0xffc826,22.24*s,1.26,12.07*t,.36,.25,.035)}
+ for(let t of [-1,1]){box(stands,white,(HL+.07)*s,.69,(HW+.07)*t,.03,1.38,.03);box(stands,0xffc826,(HL+.24)*s,1.26,(HW+.07)*t,.36,.25,.035)}
 }
 const banner=flat(texture(2048,128,(c,w,h)=>{c.fillStyle='#091d45';c.fillRect(0,0,w,h);c.font='italic 1000 78px Arial';c.fillStyle='#bcff37';c.fillText('ADAM CUP   ///',50,93);c.fillStyle='white';c.fillText('PLAY TOGETHER',695,93);c.fillStyle='#2965f8';c.fillRect(1450,0,600,h);c.fillStyle='white';c.fillText('ADAM FC',1530,93)}));
 const crowd=flat(texture(1024,512,(c,w,h)=>{
@@ -86,8 +86,8 @@ const crowd=flat(texture(1024,512,(c,w,h)=>{
 }));
 let lamp=flat(texture(1024,64,(c,w,h)=>{c.fillStyle='#061932';c.fillRect(0,0,w,h);c.fillStyle='#f3ffff';for(let i=0;i<32;i++)for(let j=0;j<2;j++)c.fillRect(32*i,32*j,27,25)}));
 for(let i=0;i<4;i++){
- if(i===2)continue;let side=group();side.rotation.y=i*pi/2;side.position.set(i===1?-26:i===3?26:0,0,i===0?-16:i===2?16:0);
- let len=i%2?40:58;
+ if(i===2)continue;let side=group();side.rotation.y=i*pi/2;side.position.set(i===1?-26-EX:i===3?26+EX:0,0,i===0?-16-EZ:i===2?16+EZ:0);
+ let len=i%2?47:70;
  for(let j=-4;j<=4;j++){
  let pole=group(side,j*5.1,2.6+Math.abs(j%2)*1.2,-1.8-Math.abs(j%2)*1.3);box(pole,0xabbdce,0,0,0,.037,2.6,.037);
  let flag=plane(pole,banner,1,.73,0,2,1.05);flag.geometry=new T.PlaneGeometry(2,1.05,10,2);flag.material=flat(texture(256,128,c=>{c.fillStyle=j%3?'#0f52ca':'#be2239';c.fillRect(0,0,256,128);c.fillStyle='white';c.font='italic 900 60px Arial';c.fillText(j%3?'ADAM':'RKT',30,85);c.fillRect(0,8,256,6);c.fillRect(0,114,256,6)}));banners.push([flag,pole,j])}
@@ -124,9 +124,10 @@ function jersey(g,i,back){
 let shade=texture(128,128,c=>{let grad=c.createRadialGradient(64,64,0,64,64,64);grad.addColorStop(0,'#00140bd9');grad.addColorStop(1,'#00140b00');c.fillStyle=grad;c.fillRect(0,0,128,128)});
 const shadowMat=new T.MeshBasicMaterial({map:shade,transparent:true,depthWrite:false});
 function shadow(g,x,z,w,d){let s=plane(g,shadowMat,x,.012,z,w,d);s.rotation.x=-pi/2;return s}
-const profile={ground:0,rules:1,adapt:1,skills:[0,0,0,0],club:0,squad:[0,1,2],awards:0,form:0,world:0,kit:0,hair:0,boots:0,level:0,goals:0,assists:0,wins:0,cups:0,xp:0,drills:0,difficulty:0,aidebug:0,graphics:1,night:0,weather:0,voice:1,celebration:0,muted:false,cup:null};
+const profile={ground:0,rules:1,adapt:1,skills:[0,0,0,0],club:0,squad:[0,1,2],awards:0,form:0,world:0,kit:0,hair:0,boots:0,level:0,goals:0,assists:0,wins:0,cups:0,xp:0,drills:0,difficulty:0,aidebug:0,graphics:1,night:0,weather:0,voice:1,celebration:0,muted:false,cup:null,team:null,tours:{cl:null,wc:null},titles:{cl:0,wc:0}};
 try{Object.assign(profile,JSON.parse(localStorage.getItem('adam-pro2')||'{}'))}catch{}
-if(profile.squad.length!==3)profile.squad=[0,1,2];function save(){try{localStorage.setItem('adam-pro2',JSON.stringify(profile))}catch{}}
+if(!Array.isArray(profile.squad)||profile.squad.length!==3)profile.squad=[0,1,2];
+profile.team=checkTeam(profile.team);profile.tours={cl:null,wc:null,...profile.tours};profile.titles={cl:0,wc:0,...profile.titles};function save(){try{localStorage.setItem('adam-pro2',JSON.stringify(profile))}catch{}}
 const kitColors=[0x0848d7,0x008273,0x442092],shoeColors=[0xff6418,0xe8ff31,0x101524];
 const creases=texture(512,256,(c,w,h)=>{
  c.fillStyle='#808080';c.fillRect(0,0,w,h);c.filter='blur(5px)';
@@ -134,13 +135,14 @@ const creases=texture(512,256,(c,w,h)=>{
  c.filter='none';for(let j=0;j<h;j+=2){c.fillStyle='#00000012';c.fillRect(0,j,w,1)}
 });creases.colorSpace=T.NoColorSpace;
 function fabric(shirt,i,team="ROCKETS"){
+ let ink=i>9?'#15181f':i<5&&kitNow().ink||inkOn(shirt),mine=i<5?us().toUpperCase():team;
  let map=texture(1024,512,(c,w,h)=>{
  c.fillStyle='#'+shirt.toString(16).padStart(6,'0');c.fillRect(0,0,w,h);
  for(let j=0;j<32;j++){c.fillStyle=j%2?'#ffffff0c':'#00103411';c.beginPath();c.moveTo(j*32,0);c.lineTo(j*32+16,0);c.lineTo(j*32-55,h);c.lineTo(j*32-71,h);c.fill()}
  for(let j=0;j<16000;j++){c.fillStyle='#ffffff15';c.fillRect(rnd()*w,rnd()*h,1,2)}
- for(let side of [256,768]){c.fillStyle='#f3ffff';c.fillRect(side-9,0,16,h);c.fillRect(side-124,70,246,7);c.fillRect(side-135,84,270,5)}
- c.textAlign='center';c.fillStyle='white';if(i>9)return;c.font='bold 42px Arial';c.fillText(i===4?'ADAM':i<5?'ADAM FC':team,512,145);c.font='1000 196px Arial';c.fillText(i%5?6+i%5:1,512,319);
- for(let x of [0,1024]){c.font='italic 1000 46px Arial';c.fillText(i<5?'ADAM FC':team,x,240);c.fillStyle='#ffda4a';c.beginPath();c.arc(x+85,148,21,0,7);c.fill();c.fillStyle='white';c.fillRect(x-103,142,34,8)}
+ for(let side of [256,768]){c.fillStyle=ink==='#ffffff'?'#f3ffff':ink;c.fillRect(side-9,0,16,h);c.fillRect(side-124,70,246,7);c.fillRect(side-135,84,270,5)}
+ c.textAlign='center';c.fillStyle=ink;c.font='bold 42px Arial';if(i>9){c.fillText('LAYLA',512,145);c.font='1000 70px Arial';c.fillText('REFEREE',512,245,250);return}c.fillText(i<5?mateName(i).toUpperCase():team,512,145,250);c.font='1000 196px Arial';c.fillText(shirtOf(i),512,319,235);
+ for(let x of [0,1024]){c.font='italic 1000 46px Arial';c.fillStyle=ink;c.fillText(mine,x,240,250);c.fillStyle='#ffda4a';c.beginPath();c.arc(x+85,148,21,0,7);c.fill();c.fillStyle=ink;c.fillRect(x-103,142,34,8)}
  });
  return new T.MeshStandardMaterial({map,roughness:.82,bumpMap:creases,bumpScale:2.2,envMapIntensity:.7})
 }
@@ -180,18 +182,19 @@ function along(table,x){
  let k=1;while(k<table.length-1&&x>table[k][0])k++;let q=table[k-1],w=table[k],o=table[k-2]||q,e=table[k+1]||w,l=w[0]-q[0],t=clamp((x-q[0])/l,0,1),t2=t*t,t3=t2*t;
  return q.slice(1).map((v,n)=>{let i=n+1,m0=(w[i]-o[i])/(w[0]-o[0])*l,m1=(e[i]-q[i])/(e[0]-q[0])*l;return v*(2*t3-3*t2+1)+m0*(t3-2*t2+t)+w[i]*(3*t2-2*t3)+m1*(t3-t2)})
 }
-function sculptHead(head,skin,hair,i){
- let wide=[1,1.05,.97,.95,1.02][i%5],nose=[1.12,.92,1.18,.88,1.02][i%5],full=[1.25,.85,1.3,.8,1.05][i%5],beard=[.5,.75,.15,.35,0][i%5],style=i===4?profile.hair:i%3,thick=[.0085,.005,.019][style];
+function sculptHead(head,skin,hair,i,lady=false){
+ let wide=[1,1.05,.97,.95,1.02][i%5],nose=[1.12,.92,1.18,.88,1.02][i%5],full=[1.25,.85,1.3,.8,1.05][i%5],beard=[.5,.75,.15,.35,0][i%5],style=lady?0:i===4?profile.hair:i%3,thick=lady?.0105:[.0085,.005,.019][style];
+ if(lady){wide=.945;nose=.8;full=1.35;beard=0}
  const tone=skin.color,mane=hair.color;
  // y, half width, front depth, back depth
  const skull=[[-.124,.012,.05,-.01],[-.115,.034,.077,.0],[-.1,.047,.085,.022],[-.078,.058,.087,.05],[-.05,.0665,.0885,.074],[-.02,.072,.091,.09],[.012,.0755,.095,.099],[.035,.077,.0955,.101]];
  const hairline=[[0,.066],[.5,.064],[.85,.05],[1.12,.012],[1.35,-.014],[1.5,.006],[1.75,.004],[2.05,-.03],[pi,-.052]];
  function surf(a,y){
  let w,f,b;if(y<=.035)[w,f,b]=along(skull,y);else{let r=Math.sqrt(Math.max(0,1-((y-.035)/.0935)**2));w=.077*r;f=.0955*r;b=.101*r}
- w*=wide;let s=Math.sin(a),c=Math.cos(a),x=w*s,z=c>0?f*Math.pow(c,.86):b*c,X=Math.abs(x),front=ramp(.12,.5,c);
+ w*=wide;if(lady){w*=1-.13*ramp(-.02,-.095,y);f*=1-.03*ramp(-.05,-.1,y)}let s=Math.sin(a),c=Math.cos(a),x=w*s,z=c>0?f*Math.pow(c,.86):b*c,X=Math.abs(x),front=ramp(.12,.5,c);
  let bridge=ramp(.012,-.038,y)*(1-ramp(-.0435,-.049,y)),d=
- -.0115*bump(X,y,.031,-.004,.0165,.0105)+.0045*bump(X,y,.03,.0135,.021,.0065)
- +(.004+.0175*bridge)*Math.exp(-((x/(.0072+.0045*bridge*nose))**2))*(y<.014&&y>-.05?1:0)*ramp(.014,.0,y)
+ -.0115*bump(X,y,.031,-.004,.0165,.0105)+(lady?.001:.0045)*bump(X,y,.03,.0135,.021,.0065)
+ +(lady?.0025+.0135*bridge:.004+.0175*bridge)*Math.exp(-((x/(.0072+.0045*bridge*nose))**2))*(y<.014&&y>-.05?1:0)*ramp(.014,.0,y)
  +.0075*bump(X,y,.0118*nose,-.0385,.0052,.0055)
  +.0052*full*bump(X,y,0,-.0592,.0175,.0038)+.0068*full*bump(X,y,0,-.0695,.0155,.0046)-.0045*bump(X,y,0,-.0645,.02,.0016)-.0035*bump(X,y,0,-.0785,.018,.0045)
  +.0062*bump(X,y,0,-.099,.017,.0105)+.005*bump(X,y,.048,-.026,.015,.013)-.0035*bump(X,y,.046,-.06,.013,.016)-.0018*bump(X,y,0,-.0525,.0028,.004);
@@ -201,7 +204,7 @@ function sculptHead(head,skin,hair,i){
  return{x,y,z,m,top,front}
  }
  let rows=[];for(let y=-.124;y<.033;y+=.0043)rows.push(y);for(let k=0;k<=13;k++)rows.push(.035+.0935*Math.sin(k/13*pi/2));
- const N=50;let p=[],col=[],ix=[],gl=[],C=new T.Color(),lip=tone.clone().lerp(new T.Color(0x9a3f3a),.5).multiplyScalar(.9);
+ const N=50;let p=[],col=[],ix=[],gl=[],C=new T.Color(),lip=tone.clone().lerp(new T.Color(lady?0xc2455a:0x9a3f3a),lady?.72:.5).multiplyScalar(.9);
  for(let r=0;r<rows.length;r++)for(let j=0;j<=N;j++){
  let t=j/N*2-1,a=Math.sign(t)*Math.pow(Math.abs(t),1.42)*pi,q=surf(a,rows[r]),X=Math.abs(q.x),y=rows[r];p.push(q.x,q.y,q.z);
  let f=q.front,shade=1-.3*f*bump(X,y,.031,-.001,.015,.009)-.18*f*bump(X,y,.016,-.045,.006,.004)-.26*ramp(-.1,-.122,y)-.12*f*bump(X,y,0,-.079,.02,.004)+.07*f*bump(X,y,0,-.03,.008,.018)+.05*f*bump(X,y,0,.04,.04,.018);
@@ -209,7 +212,7 @@ function sculptHead(head,skin,hair,i){
  C.lerp(lip,f*Math.min(1,1.5*(bump(X,y,0,-.0592,.0185,.0036)+bump(X,y,0,-.0695,.0165,.0042))));
  C.multiplyScalar(1-.5*f*bump(X,y,0,-.0645,.021,.0014));
  C.lerp(mane,beard*.62*ramp(-.045,-.062,y+.25*Math.max(0,.03-X)*(y>-.075?-1:0))*ramp(.98,.8,Math.abs(a)/2)*(1-Math.min(1,1.6*bump(X,y,0,-.0645,.021,.008))));
- let cover=q.m*(style===2?.97:.62+.36*ramp(-.01,.05,y));C.lerp(mane,cover);if(q.m>.5)C.multiplyScalar(.82+.36*(Math.sin(j*7.7+r*13.1)*.5+.5));
+ let cover=q.m*(style===2||lady?.97:.62+.36*ramp(-.01,.05,y));C.lerp(mane,cover);if(q.m>.5)C.multiplyScalar(.82+.36*(Math.sin(j*7.7+r*13.1)*.5+.5));
  col.push(C.r,C.g,C.b);gl.push(.62*(1-q.m)+.25*q.m);if(r&&j){let n=r*(N+1)+j;ix.push(n-N-2,n-N-1,n,n-N-2,n,n-1)}
  }
  let geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(p,3));geo.setAttribute('color',new T.Float32BufferAttribute(col,3));geo.setAttribute('gloss',new T.Float32BufferAttribute(gl,1));geo.setIndex(ix);geo.computeVertexNormals();sealed(geo,N);
@@ -223,9 +226,9 @@ function sculptHead(head,skin,hair,i){
  let e=oval(head,ear,s*.0795*wide,-.013,-.008,.0075,.0265,.0145);e.rotation.set(-.12,s*.42,s*.1);let h=oval(head,hollow,s*.0845*wide,-.011,-.001,.0042,.016,.0072);h.rotation.set(-.12,s*.42,s*.1);oval(head,ear,s*.0855*wide,-.012,.0065,.004,.009,.0045);
  let z=at(.031,-.004)-.0065;
  oval(head,eyeWhite,s*.031,-.004,z,.0125,.0115,.0125);oval(head,iris,s*.0305,-.004,z+.0094,.0062,.0062,.0036);oval(head,black,s*.0305,-.004,z+.0122,.0027,.0027,.0012);oval(head,eyeWhite,s*.0305+.0016,-.0022,z+.0129,.0008,.0008,.0005);
- let lid=bone(head,s*.031,-.004,z);lid.userData={s,solid:true};let shell=new T.SphereGeometry(.0139,14,7,0,pi*2,0,pi*.5);mesh(lid,shell,lidSkin).rotation.x=-.2;let rim=mesh(lid,new T.TorusGeometry(.0139,.0006,4,20,pi),lash);rim.rotation.x=pi/2-.2;head.face.lids.push(lid);
+ let lid=bone(head,s*.031,-.004,z);lid.userData={s,solid:true};let shell=new T.SphereGeometry(.0139,14,7,0,pi*2,0,pi*.5);mesh(lid,shell,lidSkin).rotation.x=-.2;let rim=mesh(lid,new T.TorusGeometry(lady?.0143:.0139,lady?.0014:.0006,4,20,pi),lash);rim.rotation.x=pi/2-.2;head.face.lids.push(lid);
  let low=mesh(head,new T.SphereGeometry(.0137,14,5,0,pi*2,pi*.68,pi*.32),lidSkin,s*.031,-.004,z);low.rotation.x=-.1;
- let brow=bone(head,s*.033,.0125,at(.033,.0125)+.0005);brow.userData={s,solid:true};let arc=mesh(brow,new T.TorusGeometry(.026,.003,6,12,1.1),hair,0,-.0245,-.002);arc.rotation.set(-.08,s*.3,pi/2-.58);arc.scale.set(1,1,1.3);head.face.brows.push(brow);
+ let brow=bone(head,s*.033,.0125,at(.033,.0125)+.0005);brow.userData={s,solid:true};let arc=mesh(brow,new T.TorusGeometry(.026,lady?.0016:.003,6,12,1.1),hair,0,-.0245,-.002);arc.rotation.set(-.08,s*.3,pi/2-.58);arc.scale.set(1,1,1.3);head.face.brows.push(brow);
  oval(head,black,s*.0065*nose,-.0462,at(.0065,-.045)-.0028,.0032,.0014,.003)
  }
  let front=at(0,-.0645);
@@ -233,17 +236,24 @@ function sculptHead(head,skin,hair,i){
  let mouth=head.face.mouth=bone(head,0,-.0685,front-.0005);mouth.userData.solid=true;oval(mouth,0x2c0b0b,0,0,0,.0155,.0098,.0048);oval(mouth,0xe8e2da,0,.0052,.0012,.0115,.0026,.0042)
 }
 function athlete(i,ref=false){
- let blue=i<5,keeper=!ref&&i%5===0,shirt=ref?0xf2dc12:keeper?(blue?0xfbaf17:0x12b783):blue?(profile.gold&&profile.level>=2?0xb0760a:kitColors[profile.kit]):0xe2162e,trim=ref?0x15181f:blue?0x96f2ff:0xffd299,pants=ref?0x15181f:keeper?navy:blue?white:0x141c36;
+ let blue=i<5,keeper=!ref&&i%5===0,kit=kitNow(),shirt=ref?REF_SHIRT:keeper?(blue?kit.keeper||0xfbaf17:0x12b783):blue?kit.shirt:0xe2162e,trim=ref?0x15181f:blue?kit.trim:0xffd299,pants=ref?0x15181f:keeper?navy:blue?kit.pants:0x141c36;
  let skin=[0x874128,0xce8457,0x6f3825,0xf1b584,0xb76d43][(i*3)%5],hair=i===4?[0x221713,0x51301c,0x151318][profile.hair]:i===3?0x704029:0x231916;
  skin=new T.MeshLambertMaterial({color:skin});skin.color.multiplyScalar(1.06+.42*(1-Math.min(1,skin.color.r*1.25)));skin.userData.gloss=.62;hair=new T.MeshLambertMaterial({color:hair});hair.userData.gloss=.35;
  let boot=new T.MeshLambertMaterial({color:i===4?shoeColors[profile.boots]:ref?0x16181c:i%2?0x142136:0xff5b11});boot.userData.gloss=.95;
  let root=group(),rig=group(root),body=bone(rig,0,.91,0),head=bone(body,0,.711,.042),legs=[],arms=[];
  shadow(root,0,0,1.02,.62);
- loft(body,fabric(shirt,i),[[.015,.15,.105],[.045,.178,.12],[.082,.165,.112],[.102,.172,.12],[.185,.154,.109],[.26,.174,.12],[.37,.196,.13,.013],[.44,.206,.133,.013],[.485,.203,.118,.006],[.519,.176,.1],[.548,.128,.083],[.57,.082,.07,.004],[.578,.06,.06,.006]],.006,36);
+ loft(body,fabric(shirt,i),(rows=>ref?rows.map(([y,w,...rest])=>[y,w*(1-.07*smooth((y-.05)/.12)-.05*smooth((y-.3)/.14)),...rest]):rows)([[.015,.15,.105],[.045,.178,.12],[.082,.165,.112],[.102,.172,.12],[.185,.154,.109],[.26,.174,.12],[.37,.196,.13,.013],[.44,.206,.133,.013],[.485,.203,.118,.006],[.519,.176,.1],[.548,.128,.083],[.57,.082,.07,.004],[.578,.06,.06,.006]]),.006,36);
  
  loft(body,skin,[[.545,.088,.07],[.575,.066,.064,.006],[.61,.058,.062,.017],[.66,.06,.066,.028],[.7,.05,.06,.036]]);
  loft(body,trim,[[.561,.104,.079,.003],[.576,.084,.075,.006],[.589,.07,.071,.01],[.584,.063,.064,.01]]);
- sculptHead(head,skin,hair,i);
+ sculptHead(head,skin,hair,i,ref);
+ let tail=null;
+ if(ref){
+ tail=bone(head,0,.052,-.112);tail.userData.solid=true;
+ loft(tail,hair,[[-.27,.004,.004,-.035],[-.25,.013,.012,-.036],[-.19,.025,.022,-.04],[-.11,.032,.027,-.038],[-.04,.029,.026,-.026],[.0,.021,.022,-.012],[.018,.017,.02,.006],[.026,.004,.005,.012]],.05,14);
+ mesh(tail,new T.TorusGeometry(.02,.0065,8,16),0xbaff37,0,.001,-.004).rotation.x=.75;
+ for(let s of [-1,1])loft(head,hair,[[-.088,.002,.003,.046,s*.069],[-.07,.0045,.007,.05,s*.0735],[-.03,.0055,.0095,.047,s*.0775],[.01,.006,.011,.045,s*.0765],[.05,.006,.014,.04,s*.07],[.075,.003,.008,.03,s*.058]],.05,10)
+ }
  loft(body,pants,[[-.075,.13,.085],[-.055,.18,.126],[.008,.18,.127],[.044,.163,.115]],.008,28);
  for(let s of [-1,1]){
  let thigh=bone(rig,.091*s,.916,0);thigh.rotation.order='ZYX';let shin=bone(thigh,0,-.437,0),foot=bone(shin,0,-.405,0);
@@ -257,7 +267,7 @@ function athlete(i,ref=false){
  oval(foot,navy,0,-.048,.056,.063,.019,.137);
  for(let j of [-1,1])for(let k=0;k<3;k++){box(foot,0xcdcfcf,j*.032,-.064,-.011+.064*k,.014,.017,.015);box(foot,white,j*.0495,-.014,.03+k*.023,.006,.048,.009).rotation.x=.4}
  for(let k=0;k<4;k++)box(foot,white,0,.029-.0065*k,.052+.017*k,.046-.003*k,.005,.006);
- let upper=bone(body,s*.196,.48,0),lower=bone(upper,0,-.296,0);
+ let upper=bone(body,s*(ref?.176:.196),.48,0),lower=bone(upper,0,-.296,0);
  upper.rotation.z=s*.13;
  oval(upper,shirt,-s*.018,-.012,0,.06,.05,.072);
  loft(upper,skin,[[-.325,.03,.032],[-.305,.041,.043],[-.262,.045,.049],[-.2,.053,.061,.004],[-.14,.057,.063],[-.09,.05,.058]]);
@@ -275,9 +285,9 @@ function athlete(i,ref=false){
  }
  batch(body);batch(head);
  bindPlayer(rig);
- let stature=[1.068,1.026,.986,1.011,1.02,1.072,1.047,1.014,.974,1.038][i]||1.02;rig.scale.set([1.05,1.075,.945,.968,1,1.08,1.086,.977,.944,1.028][i]||.99,stature,stature);
+ let stature=[1.068,1.026,.986,1.011,1.02,1.072,1.047,1.014,.974,1.038][i]||1.02;rig.scale.set([1.05,1.075,.945,.968,1,1.08,1.086,.977,.944,1.028][i]||.99,stature,stature);if(ref)rig.scale.set(.87,.965,.93);
  rig.traverse(m=>{if(m.isMesh)m.castShadow=true});
- return {root,rig,body,head,legs,arms,i,x:0,z:0,angle:blue?pi/2:-pi/2,speed:0,phase:0,kick:0}
+ return {root,rig,body,head,legs,arms,tail,i,x:0,z:0,angle:blue?pi/2:-pi/2,speed:0,phase:0,kick:0}
 }
 const players=Array.from({length:10},(_,i)=>athlete(i));
 function pose(p,t,dt){

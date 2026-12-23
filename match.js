@@ -1,10 +1,10 @@
 'use strict';
 let state='menu',active=4,owner=4,last=-1,lock=0,hold=0,left=120,score=[0,0],countdown=0,dir={x:0,z:0},running=false,mute=profile.muted,ac,stickId=null,runId=null,keys={},target=V(),elapsed=0;
-let ball={x:0,z:0,vx:0,vz:0,h:0,vy:0},home=[[-20.8,0],[-13,0],[-7,-7],[-7,7],[-.65,0]];
+let ball={x:0,z:0,vx:0,vz:0,h:0,vy:0},home=[[-HL+1.2,0],[-15.5,0],[-8,-8.8],[-8,8.8],[-.65,0]];
 const dist=(a,b)=>hyp(a.x-b.x,a.z-b.z),opp=i=>i>=5;
 function reset(team=0){clearMotion();clearAI();
  players.forEach(p=>{let [x,z]=home[p.i%5];Object.assign(p,{x:opp(p.i)?-x:x,z,angle:opp(p.i)?-pi/2:pi/2,speed:0,kick:0,phase:0,vx:0,vz:0,dive:0,slide:0,trick:0,cheer:false,carry:false,side:1,react:0,rootVisible:true})});
- players[team?4:9].x=team?-4.5:4.5;owner=team?9:4;attacking=!team;assist=-1;manual=0;historyFrames=[];netTime=0;restart=1.5;possession=team;for(let p of players)p.root.visible=true;last=-1;lock=hold=0;active=4;Object.assign(ball,{x:0,z:0,h:0,vy:0,vx:0,vz:0});target.set(0,0,0)
+ players[team?4:9].x=team?-5.4:5.4;owner=team?9:4;attacking=!team;assist=-1;manual=0;historyFrames=[];netTime=0;restart=1.5;possession=team;for(let p of players)p.root.visible=true;last=-1;lock=hold=0;active=4;Object.assign(ball,{x:0,z:0,h:0,vy:0,vx:0,vz:0});target.set(0,0,0)
 }
 function audio(){try{ac??=new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch{}}
 function sound(type){
@@ -21,21 +21,22 @@ function release(){
  dir={x:0,z:0};running=false;stickId=runId=null;keys={};$('stick').firstChild.style.transform='';$('run').classList.remove('held');holdBtn=null;$('meter').hidden=true;queued=null
 }
 function start(which){
+ if(which!=='cup')tour='';mode=which;wear(tour?cupNow().me:'');
  players[4].root.getObjectByName('captain').visible=which!=='career'||profile.level>=2;
  mode=which;newFixture();$('modal').classList.remove('cupView');audio();terrace();release();hidePlay();reset();showCup=false;trophy.visible=false;gates.visible=false;
- opponent=mode==='career'&&profile.level===5?'World Stars':mode==='cup'?profile.cup.teams[1]:mode==='career'?teams[profile.wins%7]:'Rockets';
- style=Math.max(0,teams.indexOf(opponent))%3;strip(opponent);$('score').querySelector('b').textContent=mode==='career'?['ACA','HBR','KNG','CAP','UTD','WLD'][profile.club]:'ADM';$('score').querySelector('b:last-of-type').textContent=opponent==='Rockets'?'RKT':opponent.slice(0,3).toUpperCase();
+ opponent=mode==='career'&&profile.level===5?'World Stars':mode==='cup'?cupNow().teams[1]:mode==='career'?teams[profile.wins%7]:'Rockets';
+ style=Math.max(0,(TOURS[tour]?.rivals||teams).indexOf(opponent))%3;strip(opponent);
  trainingMode=['passing','dribble','shooting'].includes(mode);progress=0;goalMax=mode==='passing'?4:3;
  left=trainingMode?30:120;score=[0,0];state='play';$('menu').hidden=$('modal').hidden=true;$('hud').hidden=false;shootout=false;block=0;
  if(mode==='penalty')beginPens();else if(trainingMode)drill();else message((mode==='cup'?opponent+'  ·  ':'')+'Attack right   →',2.1);
  if(['cup','career'].includes(mode)){entry=3.2;$('formation').hidden=false;$('formation').innerHTML=lineup()+'<small>Tap to skip</small>';$('formation').onclick=()=>{entry=0;$('formation').hidden=true}}
- sound('start');if(!trainingMode&&mode!=='penalty')say('Adam to kick off')
+ sound('start');if(!trainingMode&&mode!=='penalty')say(mateName(4)+' to kick off')
 }
 function drill(){
  reset();state='play';release();hidePlay();
  for(let p of players)p.root.visible=mode==='passing'?p.i<5&&p.i>0:p.i===4||(mode==='shooting'&&p.i===5);
  if(mode==='dribble'){players[4].x=-12;gate()}
- else if(mode==='shooting'){players[4].x=[10,13,12][progress%3];players[4].z=[0,4,-4][progress%3];players[5].z=[0,.7,-.7][progress%3]}
+ else if(mode==='shooting'){players[4].x=EX+[10,13,12][progress%3];players[4].z=[0,4,-4][progress%3];players[5].z=[0,.7,-.7][progress%3]}
  ball.x=players[4].x+.5;ball.z=players[4].z;target.set(ball.x*.78,0,ball.z*.7);message({dribble:'Run between the cones',passing:'Aim and pass to a teammate',shooting:'Beat the keeper'}[mode])
 }
 function gate(){gates.visible=true;gates.position.set(...[[-6,0,-3],[1,0,3],[9,0,-1]][progress])}
@@ -45,20 +46,20 @@ function finish(won=score[0]>score[1]){
  if(trainingMode){won=progress>=goalMax;title=won?'MEDAL WON!':'KEEP GOING';if(won)profile.drills++;extra=progress+' / '+goalMax+' completed';next='TRY AGAIN'}
  else{
  if(won)profile.wins++;
- extra='Adam FC   '+score.join(' – ')+'   '+opponent+(shootout?' · Pens '+pens.join(' – '):'');
- if(mode==='penalty'){title=won?'YOU WIN!':'SHOOTOUT OVER';extra='Adam FC   '+pens.join(' – ')+'   Rockets'}
+ extra=us()+'   '+score.join(' – ')+'   '+opponent+(shootout?' · Pens '+pens.join(' – '):'');
+ if(mode==='penalty'){title=won?'YOU WIN!':'SHOOTOUT OVER';extra=us()+'   '+pens.join(' – ')+'   Rockets'}
  if(mode==='cup'){
- let cup=profile.cup;
+ let cup=cupNow();
  if(won&&cup.round<2){
- let nextTeams=['Adam FC'];for(let j=2;j<cup.teams.length;j+=2)nextTeams.push(cup.teams[j+Math.floor(Math.random()*2)]);
- profile.cup={round:cup.round+1,teams:nextTeams};next='NEXT ROUND';fn=cupScreen;title='THROUGH!'
- }else{profile.cup=null;fn=cupScreen;next='NEW CUP';if(won){profile.cups++;title='CHAMPIONS!';showCup=true;reset();players.forEach(p=>p.root.visible=p.i===4);players[4].angle=.1;players[4].cheer=true;trophy.visible=true;trophy.scale.setScalar(.7);trophy.position.set(-.65,1.89,.09);$('hud').hidden=true;state='trophy';sound('goal');say('Adam lifts the cup!')}}}
+ let nextTeams=[cup.teams[0]];for(let j=2;j<cup.teams.length;j+=2)nextTeams.push(cup.teams[j+Math.floor(Math.random()*2)]);
+ setCup({...cup,round:cup.round+1,teams:nextTeams});next='NEXT ROUND';fn=()=>cupScreen();title='THROUGH!'
+ }else{setCup(null);fn=()=>cupScreen();next='NEW CUP';if(won){profile.cups++;if(tour)profile.titles[tour]++;title=tour==='wc'?'WORLD CHAMPIONS!':'CHAMPIONS!';showCup=true;reset();players.forEach(p=>p.root.visible=p.i===4);players[4].angle=.1;players[4].cheer=true;trophy.visible=true;trophy.scale.setScalar(.7);trophy.position.set(-.65,1.89,.09);$('hud').hidden=true;state='trophy';sound('goal');say(mateName(4)+' lifts the '+(TOURS[tour]?.title||'Adam Cup')+' trophy!')}}}
  if(mode==='career'){if(profile.level===5&&won){profile.world++;profile.cups++;title='WORLD CHAMPION!'}let xp=25+score[0]*10+(won?25:0);profile.xp+=xp;profile.level=Math.min(5,Math.floor(profile.xp/100));extra+='<br>+'+xp+' XP · Level '+(profile.level+1);next='CAREER';fn=career}
  }
  if(!trainingMode&&!shootout){profile.form=clamp((profile.form||0)*.64+(score[0]-score[1]),-4,4)}save();popup(title,'<div class="summary">'+extra+'</div>'+(!trainingMode&&mode!=='penalty'&&!showCup?sheet():''),next,fn);if(showCup)$('modal').classList.add('cupView')
 }
-function pause(){if(['play','pen'].includes(state)){let prev=state;state='pause';popup('TIME OUT','<div class="summary">Adam FC &nbsp; '+score.join(' – ')+' &nbsp; '+opponent+'</div>Hold Shoot for power. Hold Pass for a through ball or swipe up to lob.','RESUME',()=>{state=prev;$('modal').hidden=true})}}
-$('play').onclick=()=>start('quick');$('pause').onclick=pause;$('guide').onclick=controls;$('settings').onclick=settings;$('club').onclick=club;$('modes').onclick=modes;
+function pause(){if(['play','pen'].includes(state)){let prev=state;state='pause';popup('TIME OUT','<div class="summary">'+us()+' &nbsp; '+score.join(' – ')+' &nbsp; '+opponent+'</div>Hold Shoot for power. Hold Pass for a through ball or swipe up to lob.','RESUME',()=>{state=prev;$('modal').hidden=true})}}
+$('play').onclick=()=>start('quick');$('pause').onclick=pause;$('guide').onclick=controls;$('settings').onclick=settings;$('club').onclick=club;$('modes').onclick=modes;$('team').onclick=()=>teamScreen();
 function muteLabel(){$('mute').textContent=mute?'×':'♫'}muteLabel();
 $('mute').onclick=()=>{audio();profile.muted=mute=!mute;save();muteLabel();if(!mute)sound('kick');else window.speechSynthesis?.cancel()};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});window.addEventListener('blur',pause);
@@ -76,7 +77,7 @@ for(let name of ['pointerup','pointercancel','lostpointercapture'])window.addEve
 for(let name of ['shoot','pass','skill'])$(name).onpointerdown=e=>{
  if(state!=='play')return;e.currentTarget.setPointerCapture(e.pointerId);holdBtn={name,id:e.pointerId,y:e.clientY,at:performance.now(),attack:attacking}
 };
-onkeydown=e=>{keys[e.code]=true;if(e.repeat)return;if(e.code==='Enter')$('modal').hidden?(state==='menu'&&start('quick')):$('resume').click();if(e.code==='KeyP')state==='pause'?$('resume').click():pause();if(e.code==='Space'||e.code==='KeyE'||e.code==='KeyQ')act(e.code==='Space'?'shoot':e.code==='KeyE'?'pass':'skill',.25,0,attacking)};
+onkeydown=e=>{if(e.target.matches?.('input')){if(e.code==='Enter')e.target.blur();return}keys[e.code]=true;if(e.repeat)return;if(e.code==='Enter')$('modal').hidden?(state==='menu'&&start('quick')):$('resume').click();if(e.code==='KeyP')state==='pause'?$('resume').click():pause();if(e.code==='Space'||e.code==='KeyE'||e.code==='KeyQ')act(e.code==='Space'?'shoot':e.code==='KeyE'?'pass':'skill',.25,0,attacking)};
 onkeyup=e=>keys[e.code]=false;
 function act(name,duration,swipe,attack){
  if(pending||state!=='play'||mode==='dribble'||freeze>0||entry>0)return;
@@ -117,7 +118,7 @@ function take(i){
 }
 function kick(kind,power=.6,air=null){
  if(owner<0||pending)return;
- let p=players[owner],cpu=opp(owner),shot=kind==='shot',x=cpu?-22:22,z=players[cpu?0:5].z>=0?-2.38:2.38;
+ let p=players[owner],cpu=opp(owner),shot=kind==='shot',x=cpu?-HL:HL,z=players[cpu?0:5].z>=0?-2.38:2.38;
  let skill=profile.difficulty;
  if(shot)summary.shots[+cpu]++;else summary.passes[+cpu]++;
  lastTouch=owner;airtime=0;spin=0;
@@ -131,13 +132,13 @@ function kick(kind,power=.6,air=null){
  spin=(cpu?.26:dir.z*.52)*Math.min(1,Math.abs(x-p.x)/13);
  z-=spin*Math.abs(x-p.x)*.22
  }
- if(!cpu&&owner===4&&power>.86){message('ADAM  /  POWER SHOT',1);say('Power shot by Adam')}
+ if(!cpu&&owner===4&&power>.86){message(mateName(4).toUpperCase()+'  /  POWER SHOT',1);say('Power shot by '+mateName(4))}
  }else{
  let best=-Infinity,aimed=!cpu&&hyp(dir.x,dir.z)>.15;
  for(let q of players){
  if(q===p||opp(q.i)!==cpu||q.i%5===0||!q.root.visible)continue;
  let d=dist(q,p),s=passScore(p,q,aimed),lead=.12+d/(10+d*.45)*.5;
- if(s>best){best=s;x=clamp(q.x+q.vx*lead+(kind==='through'?4.1:0),-20,20);z=clamp(q.z+q.vz*lead,-11,11);if(!cpu){active=q.i;manual=Math.max(.9,d/(10+d*.45)*1.3+.25)}}
+ if(s>best){best=s;x=clamp(q.x+q.vx*lead+(kind==='through'?4.1:0),-HL+2,HL-2);z=clamp(q.z+q.vz*lead,-HW+1,HW-1);if(!cpu){active=q.i;manual=Math.max(.9,d/(10+d*.45)*1.3+.25)}}
  }}
  let angle=Math.atan2(x-p.x,z-p.z),vx=Math.sin(angle),vz=Math.cos(angle),range=hyp(x-p.x,z-p.z);
  if(shot&&!cpu&&running&&Math.abs(dir.z)<.4&&power>.56)kind='chip';
@@ -153,7 +154,7 @@ function nearest(first,skip=-1){let n=-1,d=Infinity;for(let i=first;i<first+4;i+
 function step(dt){
  if(state!=='play')return;
  if(entry>0||contactFrame)return;
- if(freeze>0){freeze-=dt;if(freeze<=0){let type=playType;playType='';kick(type==='Throw-in'?'throw':type==='Corner'?'lob':type==='Free kick'&&Math.abs(players[owner].x)>12?'shot':'pass');}return}
+ if(freeze>0){freeze-=dt;if(freeze<=0){let type=playType;playType='';kick(type==='Throw-in'?'throw':type==='Corner'?'lob':type==='Free kick'&&Math.abs(players[owner].x)>HL-10?'shot':'pass');}return}
  if(!pending&&!trainingMode&&left<=60&&half===1){interval();return}
  if(owner>=0)summary.pos[+opp(owner)]+=dt;
  foulClock-=dt;airtime+=dt;
@@ -174,7 +175,7 @@ function step(dt){
  for(let field of ['kick','slide','dive','trick','react'])p[field]=Math.max(0,p[field]-dt);
  if(i%5===0){
  z=clamp(ball.z*.43,-2.38,2.38);speed=cpu?2.72+diff*.5:3.87;
- let threat=Math.max(0,(cpu?ball.x:-ball.x)-12);
+ let threat=Math.max(0,(cpu?ball.x:-ball.x)-HL+10);
  if(owner>=0&&opp(owner)!==cpu)x+=(cpu?-1:1)*Math.min(2.9,threat*.52);
  if(!lastPass&&owner<0&&Math.abs(ball.vx)>6&&ball.vx*(cpu?1:-1)>0&&airtime>keeperDelay(cpu,diff)){
  z=clamp(ball.z+ball.vz*(p.x-ball.x)/ball.vx,-2.89,2.89);speed=4.7+diff*.24
@@ -190,19 +191,19 @@ function step(dt){
  else{x=p.x+dir.x*7;z=p.z+dir.z*7;speed=(shield?3.35:pressure?8.55:6.28)*Math.min(1,hyp(dir.x,dir.z))*(1+(mode==='career'&&i===4?(profile.level*.019+profile.skills[1]*.015):0))}
  }else if(i===owner){
  if((p.think=(p.think||0)-dt)<=0||!p.route){p.think=.14;p.route=dribbleSpot(p)}
- x=p.route.x;z=p.route.z;speed=4.4+diff*.75+(style===1?.56:0)
+ x=p.route.x;z=p.route.z;speed=5.5+diff*.75+(style===1?.56:0)
  }else if(mode==='passing'){x=home[i][0];z=home[i][1]}
  else if(p.ai){
  let task=p.ai.job;x=p.ai.x;z=p.ai.z;speed=p.ai.speed;
- if(owner<0&&(task==='chase'||task==='receive')){x=clamp(ball.x+ball.vx*.22,-21,21);z=clamp(ball.z+ball.vz*.22,-11,11)}
+ if(owner<0&&(task==='chase'||task==='receive')){x=clamp(ball.x+ball.vx*.22,-HL+1,HL-1);z=clamp(ball.z+ball.vz*.22,-HW+1,HW-1)}
  if(task==='support'&&owner>=0){ // run around the ball carrier, not through them
  let c=players[owner],ox=p.x-c.x,oz=p.z-c.z,gap=hyp(ox,oz)||1;
- if(gap<6){speed=Math.max(speed,6.6);let push=(6-gap)*3.4,far=hyp(x-p.x,z-p.z)||1,pull=Math.min(far,5)/far;x=clamp(p.x+(x-p.x)*pull+ox/gap*push,-20.5,20.5);z=clamp(p.z+(z-p.z)*pull+oz/gap*push,-11,11)}
+ if(gap<6){speed=Math.max(speed,6.6);let push=(6-gap)*3.4,far=hyp(x-p.x,z-p.z)||1,pull=Math.min(far,5)/far;x=clamp(p.x+(x-p.x)*pull+ox/gap*push,-HL+1.5,HL-1.5);z=clamp(p.z+(z-p.z)*pull+oz/gap*push,-HW+1,HW-1)}
  }
  if(cpu&&task==='press'&&restart>0&&ball.x<1)speed=1;
  if(mode==='career'&&i<4){
  let role=formation[i-1];speed*=role===3?1.26:role===1?1.14:1;
- if(['support','shape','mark','protect'].includes(task)){x+=role===0?-2:role===5?3:role===4?-3:0;z*=role===2?.56:role===1?1.27:1;x=clamp(x,-20,20);z=clamp(z,-10.8,10.8)}
+ if(['support','shape','mark','protect'].includes(task)){x+=role===0?-2:role===5?3:role===4?-3:0;z*=role===2?.56:role===1?1.27:1;x=clamp(x,-HL+2,HL-2);z=clamp(z,-HW+1.2,HW-1.2)}
  }
  }else{x=p.x;z=p.z}
  // Players build up and shed speed; Adam's side of the controls stays far sharper than everyone else.
@@ -216,7 +217,7 @@ function step(dt){
  p.vx+=ax*k;p.vz+=az*k
  }
  p.x+=p.vx*dt;p.z+=p.vz*dt;
- p.z=clamp(p.z,i%5?-11.25:-3.05,i%5?11.25:3.05);p.x=clamp(p.x,-21.23,21.23);
+ p.z=clamp(p.z,i%5?-HW+.75:-3.05,i%5?HW-.75:3.05);p.x=clamp(p.x,-HL+.77,HL-.77);
  let a=hyp(p.vx,p.vz)>.39&&i%5?Math.atan2(p.vx,p.vz):owner===i?p.angle:Math.atan2(ball.x-p.x,ball.z-p.z);
  let marking=p.marking=!!(i%5)&&opp(i)===attacking&&dist(p,ball)<(p.marking?5.6:5)&&p.speed<(p.marking?6:5.2);
  if(marking)a=Math.atan2(ball.x-p.x,ball.z-p.z);
@@ -245,7 +246,7 @@ function step(dt){
   if(mode==='shooting'&&owner<0&&hold>2.5&&hyp(ball.vx,ball.vz)<9){drill();return}
  for(let p of players){
  if(owner>=0&&owner%5===0)continue;
- if(!p.root.visible||p.i===last&&lock>0||owner>=0&&(opp(p.i)===opp(owner)||hold<(owner<5?1.22-diff*.2:.47)))continue;
+ if(!p.root.visible||p.i===last&&lock>0||owner>=0&&(opp(p.i)===opp(owner)||hold<(owner<5?1.22-diff*.2:.75)))continue;
  if(owner>=0&&(players[owner].trick||restart>0))continue;
  let keeper=p.i%5===0;
  if(owner<0&&p.i===active&&queued?.name==='shoot'&&dist(p,ball)<1.24&&ball.h>.52&&ball.h<2.07){
@@ -266,10 +267,10 @@ function record(){
  if(historyFrames.length>45)historyFrames.shift()
 }
 function goal(){
- goalTeam=ball.x>0?0:1;score[goalTeam]++;scorer=last<0?4:last;summary.goals[scorer]++;release();sound('goal');netTime=1;ball.x=goalTeam?-23.15:23.15;
+ goalTeam=ball.x>0?0:1;score[goalTeam]++;scorer=last<0?4:last;summary.goals[scorer]++;release();sound('goal');netTime=1;ball.x=goalTeam?-HL-1.15:HL+1.15;
  if(trainingMode){progress++;if(progress===goalMax)finish();else drill();return}
  if(!goalTeam){if(last===4)profile.goals++;if(assist===4&&last!==4)profile.assists++;save()}
- say(goalTeam?opponent+' score!':last===4?'What a goal by Adam!':'Goal for Adam F C!');
+ say(goalTeam?opponent+' score!':last<5&&last>0?'What a goal by '+mateName(last)+'!':'Goal for '+us()+'!');
  record();replay=historyFrames.slice();timer=0;state='goal';$('hud').classList.add('clean');$('goal').hidden=false;$('goal').textContent=goalTeam?opponent.toUpperCase()+' SCORE':'GOAL!';$('skip').hidden=false;$('pause').hidden=true;
 }
 function restartGame(){release();$('angle').hidden=true;restartSide(goalTeam?0:1);hidePlay();state='play'}
@@ -282,9 +283,9 @@ function celebration(dt){
  let n=(timer-.83)/2.6*(replay.length-1),a=replay[Math.floor(n)],b=replay[Math.ceil(n)],t=n%1,inter=(x,y)=>x+(y-x)*t;
  [ball.x,ball.z,ball.h]=a.b.map((v,i)=>inter(v,b.b[i]));
  players.forEach((p,i)=>{[p.x,p.z,p.angle,p.phase,p.speed,p.kick,p.dive,p.side,p.slide,p.gait,p.bank,p.move,p.brake,p.trick,p.carry,p.keeperH,p.push]=a.p[i].map((v,j)=>inter(v,b.p[i][j]));let x=a.actions[i],y=b.actions[i];p.anim=x&&y&&x.name===y.name?{...x,time:inter(x.time,y.time)}:t<.5?x:y})
- }else if(timer<5.05){$('goal').hidden=true;$('caption').textContent=goalTeam?opponent.toUpperCase():scorer===4?'10   /   ADAM':'ADAM FC';let p=players[scorer];p.angle=0;p.speed=p.gait=p.kick=0;p.anim=null;p.cheer=true;
+ }else if(timer<5.05){$('goal').hidden=true;$('caption').textContent=goalTeam?opponent.toUpperCase():scorer<5?mateNum(scorer)+'   /   '+mateName(scorer).toUpperCase():us().toUpperCase();let p=players[scorer];p.angle=0;p.speed=p.gait=p.kick=0;p.anim=null;p.cheer=true;
  for(let q of players){if(q===p||!q.root.visible)continue;q.speed=q.gait=0;q.anim=null;q.dive=q.slide=0;
- if(opp(q.i)!==opp(scorer)){let a=cue(q,'frustrated',1.85);a.time=timer-3.43;let far=dist(q,p)||1;if(far<5.5){q.x=clamp(p.x+(q.x-p.x)/far*5.5,-20.5,20.5);q.z=clamp(p.z+(q.z-p.z)/far*5.5,-11,11)}}
+ if(opp(q.i)!==opp(scorer)){let a=cue(q,'frustrated',1.85);a.time=timer-3.43;let far=dist(q,p)||1;if(far<5.5){q.x=clamp(p.x+(q.x-p.x)/far*5.5,-HL+1.5,HL-1.5);q.z=clamp(p.z+(q.z-p.z)/far*5.5,-HW+1,HW-1)}}
  else if(q.i%5&&dist(q,p)<3.6){let a=cue(q,'hug',1.62);a.time=timer-3.43;q.angle=Math.atan2(p.x-q.x,p.z-q.z);let place=q.i%2?1:-1;q.x=mix(q.x,p.x+place*.43,dt*5);q.z=mix(q.z,p.z-.12,dt*5)}
  }}
  else restartGame()
@@ -292,7 +293,7 @@ function celebration(dt){
 function beginPens(){shootout=true;pens=[0,0];penTurn=0;release();hidePlay();nextPen()}
 function nextPen(){
  reset();state='pen';penClock=0;penReady=true;penDone=false;
- let us=penTurn%2===0;players.forEach(p=>p.root.visible=p.i===(us?4:9)||p.i===(us?5:0));let p=players[us?4:9],k=players[us?5:0];p.x=11.25;p.z=.42;p.angle=pi/2;k.x=21.65;k.angle=-pi/2;ball.x=13.4;ball.z=0;
+ let us=penTurn%2===0;players.forEach(p=>p.root.visible=p.i===(us?4:9)||p.i===(us?5:0));let p=players[us?4:9],k=players[us?5:0];p.x=HL-10.75;p.z=.42;p.angle=pi/2;k.x=HL-.35;k.angle=-pi/2;ball.x=HL-8.6;ball.z=0;
  $('hud').classList.add('clean');$('pen').hidden=false;$('aimTitle').textContent=us?'Swipe up to shoot or tap a target':'Swipe to dive or tap a side';$('caption').textContent='Round '+(1+Math.floor(penTurn/2))+'   ·   '+pens.join(' – ');$('goal').hidden=true;
 }
 let swipe=null,penZ=0,penHeight=0,penSpeed=0,penLag=0,penMiss=false;
@@ -305,7 +306,7 @@ function strikePenalty(z,height,power){
  penMiss=Math.abs(penZ)>3.16||penHeight>2.28;
  let flight=8.35/penSpeed,reach=penDive*clamp((flight-penLag)*6.5,0,2.68);
  penScored=!penMiss&&hyp((penZ-reach)/1.02,(penHeight-(penDive?.98:.87))/1.08)>1;
- penClock=0;$('pen').hidden=true;penRun=.89;penFoot=penZ<0?-1:1;penPlant=13.4-.455
+ penClock=0;$('pen').hidden=true;penRun=.89;penFoot=penZ<0?-1:1;penPlant=HL-8.6-.455
 }
 $all('#pen button').forEach((b,i)=>b.onclick=()=>strikePenalty((i-1)*2.42,.92,.49));
 $('hud').addEventListener('pointerdown',e=>{
@@ -322,7 +323,7 @@ function penalties(dt){
  let shooter=players[penTurn%2===0?4:9];
  if(penRun>0){
  penRun=Math.max(0,penRun-dt);let u=1-penRun/.89;
- let from={x:shooter.x,z:shooter.z};shooter.x=mix(11.25,penPlant,smooth(u));shooter.z=mix(.42,.13*penFoot,smooth(u));
+ let from={x:shooter.x,z:shooter.z};shooter.x=mix(HL-10.75,penPlant,smooth(u));shooter.z=mix(.42,.13*penFoot,smooth(u));
  let moved=dist(shooter,from);shooter.speed=moved/(dt||1);shooter.gait=mix(shooter.gait,shooter.speed,1-Math.exp(-dt*18));advance(shooter,moved,shooter.gait);
  if(penRun<=.31){if(!shooter.anim){let m=cue(shooter,'penalty',.74,penFoot);m.hit=.31}shooter.anim.time=.31-penRun}
  if(penRun===0)sound('kick');return
@@ -330,7 +331,7 @@ function penalties(dt){
  tickMotion(shooter,dt);penClock+=dt;
  let us=penTurn%2===0,p=players[us?4:9],k=players[us?5:0],u=Math.min(1,penClock*penSpeed/8.35);
  p.kick=Math.max(0,p.kick-dt);k.dive=penDive&&penClock>penLag?clamp(.74+penLag-penClock,0,.74):0;k.keeperH=penHeight;k.side=-penDive;k.z=penDive*clamp((penClock-penLag)*4.42,0,1.93);
- ball.x=13.4+u*8.35+(penScored||penMiss?clamp((penClock-8.35/penSpeed)*12,0,1.24):0);
+ ball.x=HL-8.6+u*8.35+(penScored||penMiss?clamp((penClock-8.35/penSpeed)*12,0,1.24):0);
  ball.z=penZ*u;ball.h=penHeight*u+u*(1-u)*1.12;
  if(u===1&&!penDone){penDone=true;$('goal').hidden=false;$('goal').textContent=penMiss?'WIDE!':penScored?'GOAL!':'SAVED!';if(penScored){pens[us?0:1]++;netTime=.98;sound('goal')}else sound('kick')}
  if(penClock>1.81){penTurn++;if(penTurn>=6&&penTurn%2===0&&pens[0]!==pens[1])finish(pens[0]>pens[1]);else nextPen()}
@@ -344,20 +345,20 @@ function hud(){
  if(h&&h.attack&&h.name!=='skill'){let amount=(performance.now()-h.at)/780;$('meter').hidden=false;let bar=$('meter').firstChild;bar.style.width=clamp(amount*100,3,100)+'%';bar.style.background=amount>.86?'#ffcb3e':'#baff37';if(h.name==='pass'&&amount>.4)$('pass').textContent='THRU'}
  let p=players[active],v=V(p.x,2.04,p.z).project(cam);
  $('marker').style.left=clamp((v.x+1)*50,2,98)+'%';$('marker').style.top=clamp((1-v.y)*50,5,98)+'%';
- let c=$('radar').getContext('2d');c.clearRect(0,0,340,184);c.strokeStyle='#ffffffaa';c.beginPath();c.moveTo(170,0);c.lineTo(170,184);c.stroke();c.beginPath();c.arc(170,92,28,0,pi*2);c.stroke();
- for(let o of [...players,ball]){if(o!==ball&&!o.root.visible)continue;c.fillStyle=o===ball?'white':o.i===active?'#bdff37':o.i<5?'#38a1ff':'#ff4655';c.beginPath();c.arc(170+o.x*7.4,92+o.z*7.4,o===ball?4:7,0,pi*2);c.fill()}
+ let c=$('radar').getContext('2d');c.clearRect(0,0,340,184);c.strokeStyle='#ffffffaa';c.beginPath();c.moveTo(170,0);c.lineTo(170,184);c.stroke();c.beginPath();c.arc(170,92,29,0,pi*2);c.stroke();
+ for(let o of [...players,ball]){if(o!==ball&&!o.root.visible)continue;c.fillStyle=o===ball?'white':o.i===active?'#bdff37':radarColor(o.i<5?kitNow().shirt:rivalShirt);c.beginPath();c.arc(170+o.x*5.8,92+o.z*5.7,o===ball?4:7,0,pi*2);c.fill()}
 }
 function camera(dt){
  if(state==='menu'){
  players[4].root.getObjectByName('captain').visible=true;
  players[4].rig.rotation.y=pi+.34;players[4].root.position.set(-.6,0,0);cam.fov=36;cam.position.set(-1.6+Math.sin(elapsed*.22)*.12,1.36,3.45);cam.lookAt(-1.38,.91,-.17)
- }else if(entry>0){cam.fov=48;cam.position.set(1.2,1.3,1.2);cam.lookAt(0,1.05,-8)}else if(state==='trophy'){cam.fov=42;cam.position.set(-.4,1.63,4.35);cam.lookAt(-.65,1.41,0)}
- else if(shootout){cam.fov=46;cam.position.set(6.25,3.85,-1.45);cam.lookAt(20,.12,0)}
+ }else if(entry>0){cam.fov=48;cam.position.set(1.2,1.3,1.2-EZ);cam.lookAt(0,1.05,-8-EZ)}else if(state==='trophy'){cam.fov=42;cam.position.set(-.4,1.63,4.35);cam.lookAt(-.65,1.41,0)}
+ else if(shootout){cam.fov=46;cam.position.set(6.25+EX,3.85,-1.45);cam.lookAt(HL-2,.12,0)}
  else if(state==='goal'&&timer>3.43){let p=players[scorer];cam.fov=36;
  let best=-1,chosen;
  for(let theta of [.28,-.4,.8,-.94,0,1.2,-1.2]){
  let x=p.x+Math.sin(theta)*3.7,z=p.z+Math.cos(theta)*3.7;
- if(Math.abs(x)>23.9||Math.abs(z)>14.2)continue;
+ if(Math.abs(x)>HL+1.9||Math.abs(z)>HW+2.2)continue;
  let margin=5;for(let q of players)if(q!==p&&q.root.visible){
  let f=clamp(((q.x-p.x)*(x-p.x)+(q.z-p.z)*(z-p.z))/13.69,0,1);
  margin=Math.min(margin,hyp(p.x+(x-p.x)*f-q.x,p.z+(z-p.z)*f))}
@@ -366,20 +367,20 @@ function camera(dt){
  let [cx,cz,theta]=chosen||[p.x,p.z+3,0];cam.position.set(cx,best<.62?2.8:1.42,cz);p.rig.rotation.y=theta+(profile.celebration?timer*3.5:0);cam.lookAt(p.x,1.03,p.z)}
  else if(state==='goal'&&timer>.83){let s=goalTeam?-1:1;cam.fov=48;let k=(timer-.83)/2.6,hero=players[scorer],near=ball.z>0?1:-1,look;
  // TV cut: low beside the shooter, then behind the net as the ball arrives
- if(angleChoice===0&&k<.52){cam.fov=38;let x=clamp(hero.x-s*1.4,-20,20),z=clamp(hero.z+6.6,-13.4,13.6);cam.position.set(x,1.55,z);look=V(mix(hero.x,ball.x,.42)+s*.6,1,mix(hero.z,ball.z,.42))}
- else if(angleChoice===2){cam.fov=46;cam.position.set(clamp(ball.x-5.2*s,-20,20),2.1,clamp(ball.z*1.1+1.7*near,-12,12));look=V(s*21.5,1,ball.z*.6)}
- else{cam.fov=56;cam.position.set(s*23.2,2.08,near*-2.75);look=V(ball.x-s*.8,.7+ball.h*.5,ball.z*.9)}
+ if(angleChoice===0&&k<.52){cam.fov=38;let x=clamp(hero.x-s*1.4,-HL+2,HL-2),z=clamp(hero.z+6.6,-HW-1.4,HW+1.6);cam.position.set(x,1.55,z);look=V(mix(hero.x,ball.x,.42)+s*.6,1,mix(hero.z,ball.z,.42))}
+ else if(angleChoice===2){cam.fov=46;cam.position.set(clamp(ball.x-5.2*s,-HL+2,HL-2),2.1,clamp(ball.z*1.1+1.7*near,-HW,HW));look=V(s*(HL-.5),1,ball.z*.6)}
+ else{cam.fov=56;cam.position.set(s*(HL+1.2),2.08,near*-2.75);look=V(ball.x-s*.8,.7+ball.h*.5,ball.z*.9)}
  cam.lookAt(look)}
  else{
  let zoom=clamp(1.52/cam.aspect,.93,1.31);
  let follow=players[active],ahead=owner<0?clamp(ball.vx*.13,-3,3):clamp(players[owner].vx*.28,-2,2);
- target.lerp(V(clamp(ball.x*.76+follow.x*.10+ahead,-18,18),0,clamp(ball.z*.78+follow.z*.11,-9.4,9.4)),1-Math.exp(-dt*6.3));
- cam.fov=44+Math.min(3,Math.abs(ball.x)*.12);cam.position.set(target.x,11.8*zoom,target.z+15.32*zoom);cam.lookAt(target.x,0,target.z-.06)
+ target.lerp(V(clamp(ball.x*.76+follow.x*.10+ahead,-HL+4.6,HL-4.6),0,clamp(ball.z*.78+follow.z*.11,-HW+2.8,HW-2.8)),1-Math.exp(-dt*6.3));
+ cam.fov=44+Math.min(3,Math.abs(ball.x)*.12);cam.position.set(target.x,12.6*zoom,target.z+16.3*zoom);cam.lookAt(target.x,0,target.z-.06)
  }
  cam.updateProjectionMatrix();cam.updateMatrixWorld()
 }
 $('angle').onclick=()=>{angleChoice=(angleChoice+1)%3;timer=.84;$('angle').textContent=['TV cut','Behind goal','Chase'][angleChoice]};
-venue();reset();let before=performance.now();
+venue();reset();worn=look();signs();let before=performance.now();
 function frame(ms){
  let dt=Math.min(.08,(ms-before)/1000);before=ms;
  if(state!=='pause'&&state!=='end')elapsed+=dt;
@@ -391,7 +392,7 @@ function frame(ms){
  else if(state==='play'){contactFrame=false;for(let t=dt;t>0;t-=.012)step(Math.min(.012,t));if(state==='play'&&elapsed-lastSample>.033){record();lastSample=elapsed}}
  if((noticeTime-=dt)<=0)$('notice').textContent='';
  netTime=Math.max(0,netTime-dt);stadium(elapsed);environment(dt);
- for(let p of players)if(p.root.visible){pose(p,elapsed,dt);if(entry>0){let side=opp(p.i)?1:-1;p.root.position.set(side*(1.1+p.i%5*.87),0,-13+3.2*(3.2-entry));p.rig.rotation.y=0;advance(p,WALK*dt,WALK);p.speed=WALK}}
+ for(let p of players)if(p.root.visible){pose(p,elapsed,dt);if(entry>0){let side=opp(p.i)?1:-1;p.root.position.set(side*(1.1+p.i%5*.87),0,-13-EZ+3.2*(3.2-entry));p.rig.rotation.y=0;advance(p,WALK*dt,WALK);p.speed=WALK}}
  football.position.set(ball.x,.14+ball.h,ball.z);ballShadow.position.set(ball.x,.01,ball.z);
  if(state==='play'){football.rotation.x+=dt*(owner>=0?players[owner].vz:ball.vz)*4;football.rotation.z-=dt*(owner>=0?players[owner].vx:ball.vx)*4}
  camera(dt);if(state!=='menu')hud();aiDebug();renderer.render(scene,cam);requestAnimationFrame(frame)

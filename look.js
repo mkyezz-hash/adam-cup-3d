@@ -28,8 +28,8 @@ const lookTime={value:0},cheerUp={value:0},people=(()=>{
  c.restore()}
  });map.anisotropy=2;
  const spots=[],eye=new T.Object3D();
- for(let [i,len] of [[0,58],[1,40],[3,40]]){
- let turn=i*pi/2,ox=i===1?-26:i===3?26:0,oz=i===0?-16:0;
+ for(let [i,len] of [[0,70],[1,47],[3,47]]){
+ let turn=i*pi/2,ox=i===1?-26-EX:i===3?26+EX:0,oz=i===0?-16-EZ:0;
  for(let k=0;k<2;k++)for(let r=0;r<12;r++){let up=-4.05+r*.75,wide=len+12;
  for(let x=-wide/2;x<wide/2;x+=.56){if(Math.abs(((x+wide)%11.5)-5.7)<.42||rnd()<.055)continue;
  let lx=x+(rnd()-.5)*.13,ly=4.45+k*6.7+up*.697+.34,lz=-4-k*6.6-up*.717+.16;
@@ -63,14 +63,21 @@ const rain=(()=>{
  vertexShader:'attribute float tail;uniform float lookTime;uniform vec3 eye;varying float a;void main(){vec3 box=vec3(30.,18.,30.);vec3 q=position*box;q.y-=lookTime*(15.+4.*fract(position.x*37.));q.x+=lookTime*1.6;q=mod(q-eye+box*.5,box)-box*.5+eye;q+=tail*vec3(-.045,.5,0.);vec4 v=viewMatrix*vec4(q,1.);a=(1.-tail)*smoothstep(.6,3.,-v.z)*(1.-smoothstep(9.,19.,-v.z));if(q.y<0.)a=0.;gl_Position=projectionMatrix*v;}',
  fragmentShader:'varying float a;void main(){gl_FragColor=vec4(.8,.87,.95,a*.8);}'}));m.frustumCulled=false;scene.add(m);return m
 })();
-// The referee is built and animated like the players
-const official=athlete(11,true);Object.assign(official,{gait:0,bank:0,brake:0,push:0,move:0,effort:0,vx:0,vz:0,lead:1});official.root.visible=false;
+// Layla, the referee, is built and animated like the players
+const official=athlete(11,true);Object.assign(official,{gait:0,bank:0,brake:0,push:0,move:0,effort:0,vx:0,vz:0,lead:1});official.card=null;official.root.visible=false;
+const cards=[0xffd21a,0xe3172c].map(c=>{let m=box(official.arms[1].lower,new T.MeshBasicMaterial({color:c}),0,-.41,.02,.09,.13,.006);m.visible=false;return m});
 function refereeing(dt){
- let p=official,on=entry<=0&&profile.rules===1&&!shootout&&!trainingMode&&(state==='play'||state==='pause');p.root.visible=on;if(!on||!(dt>0))return;
- let gx=ball.x*.55,gz=clamp(ball.z*.5-5,-10,6),dx=gx-p.x,dz=gz-p.z,far=hyp(dx,dz),want=far<.5?0:Math.min(6,far*1.5),before=p.speed,heading=p.angle;
+ let p=official,on=entry<=0&&!trainingMode&&['play','pause','pen'].includes(state);p.root.visible=on;if(!on||!(dt>0))return;
+ let gx=shootout?HL-4.5:ball.x*.55,gz=shootout?-5.6:clamp(ball.z*.5-6,-HW+2,8);if(shootout&&hyp(gx-p.x,gz-p.z)>9){p.x=gx;p.z=gz}
+ let dx=gx-p.x,dz=gz-p.z,far=hyp(dx,dz),want=far<.5?0:Math.min(6,far*1.5),before=p.speed,heading=p.angle;
  p.speed+=clamp(want-p.speed,-9*dt,7*dt);if(far>.01){p.vx=dx/far*p.speed;p.vz=dz/far*p.speed}p.x+=p.vx*dt;p.z+=p.vz*dt;
  let face=p.speed>2.4?Math.atan2(p.vx,p.vz):Math.atan2(ball.x-p.x,ball.z-p.z);p.angle+=clamp(wrap(face-p.angle),-5*dt,5*dt);
- stride(p,dt,before,heading);pose(p,elapsed,dt)
+ stride(p,dt,before,heading);pose(p,elapsed,dt);
+ // the ponytail trails behind her run
+ p.sway=mix(p.sway||0,clamp(p.speed*.11,0,.75),1-Math.exp(-dt*5));p.tail.rotation.x=.12+p.sway+.1*Math.sin(p.phase*2)*sat(p.speed/3);p.tail.rotation.z=.16*Math.sin(p.phase)*sat(p.speed/3);
+ if(p.card&&(p.card.t-=dt)<=0)p.card=null;
+ cards.forEach((m,n)=>m.visible=!!p.card&&+p.card.red===n);
+ if(p.card){let w=smooth(Math.min(1,(2.1-p.card.t)*4,p.card.t*4)),a=p.arms[1];a.upper.rotation.x=mix(a.upper.rotation.x,-.12,w);a.upper.rotation.z=mix(a.upper.rotation.z,a.s*2.95,w);a.lower.rotation.x=mix(a.lower.rotation.x,-.1,w)}
 }
 function dress(){
  let night=profile.night,wetDay=profile.weather;people.count=quality?people.userData.all:~~(people.userData.all*.6);

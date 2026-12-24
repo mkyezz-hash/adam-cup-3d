@@ -369,8 +369,6 @@ function hud(){
  let inHand=owner===0&&players[0].carry;let corner=setUp?.type==='Corner'&&!cpu;let zap=boltReady()&&!cpu&&!mate&&!inHand&&!setUp&&owner===4,want=holdBtn?.name==='shoot'&&holdBtn.attack&&!cpu&&!mate&&!inHand&&!setUp&&SHOTNAME[flick(holdBtn.up,holdBtn.side)];$('shoot').style.setProperty('--b',trainingMode||shootout?0:bolt.charge.toFixed(2));$('shoot').classList.toggle('zap',zap);$('shoot').textContent=cpu?'TACKLE':corner?'CROSS':inHand&&!mate?'KICK':want||(zap?'⚡ SHOOT':'SHOOT');$('pass').textContent=cpu?'SWITCH':corner?'SHORT':mate?'CALL':inHand?'THROW':'PASS';$('run').textContent=cpu?'PRESS':'SPRINT';$('skill').textContent=cpu?'SLIDE':holdBtn?.name==='skill'&&!holdBtn.spent?'SHIELD':'SKILL';
  let h=holdBtn;
  if(h&&h.attack&&h.name!=='skill'&&!mate){let amount=(performance.now()-h.at)/780;$('meter').hidden=false;let bar=$('meter').firstChild;bar.style.width=clamp(amount*100,3,100)+'%';bar.style.background=amount>.86?'#ffcb3e':'#baff37';if(h.name==='pass'&&amount>.4)$('pass').textContent=owner===0?'LONG':'THRU'}
- let p=players[active],v=V(p.x,2.04,p.z).project(cam);
- $('marker').style.left=clamp((v.x+1)*50,2,98)+'%';$('marker').style.top=clamp((1-v.y)*50,5,98)+'%';
  let c=$('radar').getContext('2d');c.clearRect(0,0,340,184);c.strokeStyle='#ffffffaa';c.beginPath();c.moveTo(170,0);c.lineTo(170,184);c.stroke();c.beginPath();c.arc(170,92,29,0,pi*2);c.stroke();
  for(let o of [...players,ball]){if(o!==ball&&!o.root.visible)continue;c.fillStyle=o===ball?'white':o.i===active?'#bdff37':radarColor(o.i<5?kitNow().shirt:rivalShirt);c.beginPath();c.arc(170+o.x*5.8,92+o.z*5.7,o===ball?4:7,0,pi*2);c.fill()}
 }
@@ -423,7 +421,7 @@ function frame(ms){
  for(let p of players)if(p.root.visible){pose(p,elapsed,dt);if(entry>0){let side=opp(p.i)?1:-1;p.root.position.set(side*(1.1+p.i%5*.87),0,-13-EZ+3.2*(3.2-entry));p.rig.rotation.y=0;advance(p,WALK*dt,WALK);p.speed=WALK}}
  football.position.set(ball.x,.14+ball.h,ball.z);ballShadow.position.set(ball.x,.01,ball.z);drawHeld(dt);
  if(state==='play'){football.rotation.x+=dt*(owner>=0?players[owner].vz:ball.vz)*4;football.rotation.z-=dt*(owner>=0?players[owner].vx:ball.vx)*4}
- camera(dt);if(state!=='menu')hud();aiDebug();renderer.render(scene,cam);requestAnimationFrame(frame)
+ camera(dt);if(state!=='menu')hud();drawArrow();aiDebug();renderer.render(scene,cam);requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame);
 async function offline(){

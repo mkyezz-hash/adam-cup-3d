@@ -85,6 +85,17 @@ const shieldGrip=()=>mix(.25,1.1,sat((shieldFor-.8)/1.8)); // it works well for 
 
 // ---- What Adam sees ----
 const hint=new T.Mesh(new T.RingGeometry(.5,.64,32),new T.MeshBasicMaterial({color:0xbaff37,transparent:true,opacity:.7,side:T.DoubleSide,depthWrite:false}));hint.rotation.x=-pi/2;hint.visible=false;scene.add(hint);
+// The arrow over the player under control. Drawn in the 3D picture: as a moving page element it left old copies behind on the iPad.
+const arrow=(()=>{
+ let part=(k,y,color,order)=>{let g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array([-.5*k,.9+y,0,0,0-y*1.6,0,.5*k,.9+y,0]),3));let m=new T.Mesh(g,new T.MeshBasicMaterial({color,transparent:true,depthTest:false,depthWrite:false,fog:false,toneMapped:false}));m.renderOrder=order;m.frustumCulled=false;return m};
+ let g=new T.Group();g.add(part(1.36,.1,0x0b2433,998),part(1,0,0xbaff37,999));g.visible=false;scene.add(g);return g
+})(),av=V();
+function drawArrow(){
+ let p=players[active];arrow.visible=!!p&&entry<=0&&!['menu','trophy','pen'].includes(state)&&!$('hud').classList.contains('clean');if(!arrow.visible)return;
+ av.set(p.x,2.04,p.z).project(cam);av.x=clamp(av.x,-.96,.96);av.y=clamp(av.y,-.96,.9);av.unproject(cam);
+ arrow.position.copy(av);arrow.quaternion.copy(cam.quaternion);av.applyMatrix4(cam.matrixWorldInverse);
+ arrow.scale.setScalar(Math.max(.01,-av.z)*2*Math.tan(cam.fov*pi/360)*.026*Math.min(1,innerWidth/innerHeight))
+}
 const trail=(()=>{
  let n=26,geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(new Float32Array(n*6),3));geo.setAttribute('color',new T.BufferAttribute(new Float32Array(n*6),3));
  let ix=[];for(let i=0;i<n-1;i++)ix.push(i*2,i*2+1,i*2+2,i*2+1,i*2+3,i*2+2);geo.setIndex(ix);

@@ -156,7 +156,7 @@ function strikeSet(r,shot){
  lastTouch=p.i;airtime=0;hold=0;restart=0;spin=r.turn;for(let q of players){q.spot=null;if(q.wall)q.wall=1.7}
  let speed=hyp(r.vx,r.vz),vy=r.vy,angle=Math.atan2(r.vx,r.vz);
  if(shot){let e=s.side?skillOf(profile.difficulty,[2.6,1.9,1.4]):[.55,.85,1.05][profile.difficulty];angle+=(Math.random()+Math.random()-1)*(.035+.075*r.power**2)*e;vy+=(Math.random()+Math.random()-1)*(.5+1.5*r.power**2)*e}
- else if(cross){let q=outfield(s.side).filter(q=>q!==p).sort((a,b)=>dist(a,s.aim)-dist(b,s.aim))[0];if(q&&!s.side){active=q.i;manual=2}}
+ else if(cross){let q=outfield(s.side).filter(q=>q!==p).sort((a,b)=>dist(a,s.aim)-dist(b,s.aim))[0];if(q&&!s.side&&!soloOn()){active=q.i;manual=2}}
  queueStrike(p,shot?'shot':'lob',shot,r.power,angle,speed,cross?dist(ball,s.aim):hyp(gx-ball.x,ball.z),vy)
 }
 function shortSet(){setUp=null;noticeTime=0;freeze=0;playType='';aimLine.visible=aimRing.visible=false;restart=0;for(let q of players){q.spot=null;q.wall=0}kick('pass')}

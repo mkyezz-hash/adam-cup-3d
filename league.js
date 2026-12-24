@@ -44,7 +44,7 @@ function environment(dt){
 let summary,half,freeze=0,playType='',lastTouch=-1,style=0,spin=0,airtime=0,dynamicLevel=0,red=[],yellow=[],foulClock=0,formation,entry=0,angleChoice=0;
 function newFixture(){
  half=1;freeze=0;playType='';lastTouch=-1;spin=0;airtime=0;foulClock=0;red=[];yellow=[];entry=0;angleChoice=0;
- summary={pos:[0,0],goals:Array(10).fill(0),shots:[0,0],passes:[0,0],wins:Array(10).fill(0),saves:[0,0],cards:[0,0],corners:[0,0]};
+ summary={pos:[0,0],goals:Array(10).fill(0),shots:[0,0],passes:[0,0],wins:Array(10).fill(0),saves:[0,0],cards:[0,0],assists:Array(5).fill(0),corners:[0,0]};
  dynamicLevel=profile.adapt?clamp((profile.form||0)*.13,-.45,.48):0;
  style=Math.max(0,(TOURS[tour]?.rivals||teams).indexOf(opponent))%3;
  formation=profile.squad||[0,1,2];
@@ -55,7 +55,7 @@ function lineup(){
  return '<div class="summary">'+grounds[profile.ground]+' · '+['Press','Counter','Possession'][style]+' opposition<br><b>'+team+' &nbsp; v &nbsp; '+opponent.toUpperCase()+'</b><br>'+[0,1,2,3,4].map(mate).join(' &nbsp; ')+(mode!=='career'||profile.level>=2?' (C)':'')+'<br>Referee · Layla</div>'
 }
 function sheet(){
- let s=summary,ratio=Math.round(100*s.pos[0]/(s.pos[0]+s.pos[1]||1)),ratings=players.map((p,i)=>Math.min(10,6+s.goals[i]*1.45+s.wins[i]*.16+(i%5===0?s.saves[i>=5?1:0]*.33:0)-(yellow.includes(i)?.5:0)-(red.includes(i)?2:0)));
+ let s=summary,ratio=Math.round(100*s.pos[0]/(s.pos[0]+s.pos[1]||1)),ratings=players.map((p,i)=>ratingOf(i));
  let best=ratings.indexOf(Math.max(...ratings));if(state==='end'&&best===4){profile.awards++;save()}let shirt=shirtOf;
  return '<div class="matchStats">'+[['Possession',ratio+'%',(100-ratio)+'%'],['Shots',...s.shots],['Passes',...s.passes],['Saves',...s.saves],['Corners',...s.corners],['Cards',...s.cards]].map(([k,a,b])=>'<div><b>'+a+'</b>'+k+'<b>'+b+'</b></div>').join('')+'</div><div class="summary">Player of the match · <b>'+(best<5?mateName(best):opponent+' '+shirt(best))+' &nbsp; '+ratings[best].toFixed(1)+'</b><small>'+us()+' ratings &nbsp; '+ratings.slice(0,5).map((r,i)=>mateName(i)+' '+r.toFixed(1)).join(' &nbsp; ')+'</small></div>'
 }
@@ -65,14 +65,14 @@ function interval(){
 }
 function restartSide(team){
  reset(team);for(let j of red)players[j].root.visible=false;
- if(red.includes(owner)){owner=nearest(team?6:1);if(!team)active=owner;players[owner].x=team?.6:-.6;players[owner].z=0}
+ if(red.includes(owner)){owner=nearest(team?6:1);if(!team)active=pilot(owner);players[owner].x=team?.6:-.6;players[owner].z=0}
  if(red.includes(active))active=nearest(1);
  spin=0;lastTouch=owner
 }
 function setPiece(type,side,x,z){
  release();playType=type;freeze=1.45;spin=0;lastPass=false;hold=0;restart=1.1;assist=-1;
  ball.x=clamp(x,-HL+.55,HL-.55);ball.z=clamp(z,-HW+.55,HW-.55);ball.h=ball.vx=ball.vz=ball.vy=0;
- setUp=null;let id=type==='Goal kick'?side*5:nearest(side?6:1);if(type==='Throw-in')ball.h=1.7;owner=id;attacking=!side;active=side?nearest(1):id;manual=.8;
+ setUp=null;let id=type==='Goal kick'?side*5:side?nearest(6):type==='Throw-in'?nearest(1):pilot(nearest(1));if(type==='Throw-in')ball.h=1.7;owner=id;attacking=!side;active=pilot(side?nearest(1):id);manual=.8;
  for(let p of players){
  p.carry=false;p.kick=p.slide=p.vx=p.vz=p.speed=0;
  if(p.i===id){p.x=ball.x;p.z=ball.z;p.angle=Math.atan2((side?-15:15)-p.x,-p.z);continue}

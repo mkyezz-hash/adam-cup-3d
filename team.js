@@ -37,11 +37,11 @@ function codeOf(name){
  if(SIDES[name])return SIDES[name].code;if(RIVALS[name])return RIVALS[name][0];
  let w=name.toUpperCase().split(' ').filter(Boolean);return w.length>1?(w[0].slice(0,2)+w[w.length-1][0]):name.slice(0,3).toUpperCase()
 }
-const look=()=>JSON.stringify([me,profile.kit,profile.gold,profile.level>=2,profile.hair,profile.boots,profile.team,profile.squad]);
+const look=()=>JSON.stringify([me,profile.kit,profile.gold,profile.level>=2,profile.hair,profile.boots,profile.skin,profile.hue,profile.eyes,profile.glasses,profile.tall,profile.team,profile.squad]);
 function wear(side=''){me=side;if(look()!==worn)refit()}
 function signs(){ // the team name on the menu and round the pitch
  $('side').textContent=profile.team.name.toUpperCase();
- let c=banner.map.image.getContext('2d');c.fillStyle='#2965f8';c.fillRect(1450,0,600,128);c.fillStyle='white';c.font='italic 1000 78px Arial';c.fillText(us().toUpperCase(),1500,93,480);banner.map.needsUpdate=true
+ let c=banner.map.image.getContext('2d');c.fillStyle='#2965f8';c.fillRect(1450,0,600,128);c.fillStyle='white';c.font='italic 1000 78px Arial';c.fillText(us().toUpperCase(),1500,93,480);banner.map.needsUpdate=true;dressFans();if($('who').firstChild)whoButtons()
 }
 // Recolour a finished player: a new printed shirt, plus every surface painted in the old shirt colour
 function dye(p,base,color,name){
@@ -53,7 +53,7 @@ function dye(p,base,color,name){
  let c=new T.Color(color);for(let k of m.userData.sleeve)a.setXYZ(k,c.r,c.g,c.b);a.needsUpdate=true})
 }
 function strip(name){
- let mine=kitNow().shirt,[,first,second]=RIVALS[name]||['',0xe2162e];rivalShirt=second!==undefined&&alike(first,mine)?second:first;
+ let mine=kitNow().shirt,[,first,second=0xf2f3f5]=RIVALS[name]||['',0xe2162e];rivalShirt=alike(first,mine)?second:first;
  for(let p of players.slice(5))dye(p,p.i===5?0x12b783:0xe2162e,p.i===5?0x12b783:rivalShirt,name.toUpperCase());
  dye(official,REF_SHIRT,[REF_SHIRT,0x35bfe0,0xf06aa8].find(c=>!alike(c,mine)&&!alike(c,rivalShirt))??REF_SHIRT,'');
  signs();let [a,b]=$('score').querySelectorAll('b');a.textContent=mode==='career'?['ACA','HBR','KNG','CAP','UTD','WLD'][profile.club]:codeOf(us());b.textContent=codeOf(name);

@@ -79,6 +79,8 @@ for(let s of [-1,1]){
  lineSet(scene,l,0xffffff,.63);
  for(let t of [-1,1]){box(stands,white,(HL+.07)*s,.69,(HW+.07)*t,.03,1.38,.03);box(stands,0xffc826,(HL+.24)*s,1.26,(HW+.07)*t,.36,.25,.035)}
 }
+const flagMaps=[0,1,2].map(()=>texture(256,128,()=>{})),flagMats=flagMaps.map(flat);
+function paintFlag(k,color,text,ink){let c=flagMaps[k].image.getContext('2d'),hex=n=>'#'+n.toString(16).padStart(6,'0');c.fillStyle=hex(color);c.fillRect(0,0,256,128);c.fillStyle=ink===undefined?inkOn(color):hex(ink);c.textAlign='center';c.font='italic 900 58px Arial';c.fillText(text,128,85,226);c.fillRect(0,8,256,6);c.fillRect(0,114,256,6);flagMaps[k].needsUpdate=true}
 const banner=flat(texture(2048,128,(c,w,h)=>{c.fillStyle='#091d45';c.fillRect(0,0,w,h);c.font='italic 1000 78px Arial';c.fillStyle='#bcff37';c.fillText('ADAM CUP   ///',50,93);c.fillStyle='white';c.fillText('PLAY TOGETHER',695,93);c.fillStyle='#2965f8';c.fillRect(1450,0,600,h);c.fillStyle='white';c.fillText('ADAM FC',1530,93)}));
 const crowd=flat(texture(1024,512,(c,w,h)=>{
  c.fillStyle='#0a1424';c.fillRect(0,0,w,h);
@@ -90,7 +92,7 @@ for(let i=0;i<4;i++){
  let len=i%2?47:70;
  for(let j=-4;j<=4;j++){
  let pole=group(side,j*5.1,2.6+Math.abs(j%2)*1.2,-1.8-Math.abs(j%2)*1.3);box(pole,0xabbdce,0,0,0,.037,2.6,.037);
- let flag=plane(pole,banner,1,.73,0,2,1.05);flag.geometry=new T.PlaneGeometry(2,1.05,10,2);flag.material=flat(texture(256,128,c=>{c.fillStyle=j%3?'#0f52ca':'#be2239';c.fillRect(0,0,256,128);c.fillStyle='white';c.font='italic 900 60px Arial';c.fillText(j%3?'ADAM':'RKT',30,85);c.fillRect(0,8,256,6);c.fillRect(0,114,256,6)}));banners.push([flag,pole,j])}
+ let flag=plane(pole,banner,1,.73,0,2,1.05);flag.geometry=new T.PlaneGeometry(2,1.05,10,2);flag.material=flagMats[j%3===0?2:Math.abs(j)%2];banners.push([flag,pole,j])}
  for(let j=-4;j<=4;j++){
  let light=plane(side,lamp,j*len/9,7.77,-5.86,5,.26);lamps.push(light)
  }
@@ -124,11 +126,13 @@ function jersey(g,i,back){
 let shade=texture(128,128,c=>{let grad=c.createRadialGradient(64,64,0,64,64,64);grad.addColorStop(0,'#00140bd9');grad.addColorStop(1,'#00140b00');c.fillStyle=grad;c.fillRect(0,0,128,128)});
 const shadowMat=new T.MeshBasicMaterial({map:shade,transparent:true,depthWrite:false});
 function shadow(g,x,z,w,d){let s=plane(g,shadowMat,x,.012,z,w,d);s.rotation.x=-pi/2;return s}
-const profile={ground:0,rules:1,adapt:1,skills:[0,0,0,0],club:0,squad:[0,1,2],awards:0,form:0,world:0,kit:0,hair:0,boots:0,level:0,goals:0,assists:0,wins:0,cups:0,xp:0,drills:0,difficulty:0,aidebug:0,graphics:1,night:0,weather:0,voice:1,celebration:0,muted:false,cup:null,team:null,tours:{cl:null,wc:null},titles:{cl:0,wc:0}};
+const profile={ground:0,rules:1,adapt:1,skills:[0,0,0,0],club:0,squad:[0,1,2],awards:0,form:0,world:0,kit:0,hair:0,boots:0,level:0,goals:0,assists:0,wins:0,cups:0,xp:0,drills:0,difficulty:0,aidebug:0,graphics:1,night:0,weather:0,celebration:0,solo:0,tire:1,skin:4,eyes:0,glasses:0,tall:1,muted:false,cup:null,team:null,tours:{cl:null,wc:null},titles:{cl:0,wc:0}};
 try{Object.assign(profile,JSON.parse(localStorage.getItem('adam-pro2')||'{}'))}catch{}
+if(!(profile.hue>=0))profile.hue=profile.hair===1?1:0; // hair colour used to come with the style
 if(!Array.isArray(profile.squad)||profile.squad.length!==3)profile.squad=[0,1,2];
 profile.team=checkTeam(profile.team);profile.tours={cl:null,wc:null,...profile.tours};profile.titles={cl:0,wc:0,...profile.titles};function save(){try{localStorage.setItem('adam-pro2',JSON.stringify(profile))}catch{}}
-const kitColors=[0x0848d7,0x008273,0x442092],shoeColors=[0xff6418,0xe8ff31,0x101524];
+const skinTones=[0xf3ae8c,0xd3885f,0xb76d43,0x874128,0x6f3825],hairTones=[0x221713,0x51301c,0xb98a45,0x8a3b1c],eyeTones=[0x3a2114,0x54714f,0x3c6c9c],glassTones=[0,0x15181f,0x1f5fe0,0xd8283a];
+const kitColors=[0x0848d7,0x008273,0x442092,0xc41a2b,0x1b1f2b,0xd8488f],shoeColors=[0xff6418,0xe8ff31,0x101524];
 const creases=texture(512,256,(c,w,h)=>{
  c.fillStyle='#808080';c.fillRect(0,0,w,h);c.filter='blur(5px)';
  for(let i=0;i<70;i++){let x=rnd()*w,y=h*(.1+rnd()*.9),l=40+rnd()*90,tilt=(rnd()-.5)*50+(x%256<128?24:-24);c.strokeStyle=rnd()<.5?'#ffffff5c':'#0000005c';c.lineWidth=5+rnd()*8;c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+tilt,y-l*.4,x+tilt*.4,y-l);c.stroke()}
@@ -183,7 +187,7 @@ function along(table,x){
  return q.slice(1).map((v,n)=>{let i=n+1,m0=(w[i]-o[i])/(w[0]-o[0])*l,m1=(e[i]-q[i])/(e[0]-q[0])*l;return v*(2*t3-3*t2+1)+m0*(t3-2*t2+t)+w[i]*(3*t2-2*t3)+m1*(t3-t2)})
 }
 function sculptHead(head,skin,hair,i,lady=false){
- let wide=[1,1.05,.97,.95,1.02][i%5],nose=[1.12,.92,1.18,.88,1.02][i%5],full=[1.25,.85,1.3,.8,1.05][i%5],beard=[.5,.75,.15,.35,0][i%5],style=lady?0:i===4?profile.hair:i%3,thick=lady?.0105:[.0085,.005,.019][style];
+ let wide=[1,1.05,.97,.95,1.02][i%5],nose=[1.12,.92,1.18,.88,1.02][i%5],full=[1.25,.85,1.3,.8,1.05][i%5],beard=[.5,.75,.15,.35,0][i%5],style=lady?0:i===4?profile.hair:i%3,thick=lady?.0105:[.0085,.005,.019,.036][style],kid=!lady&&i===4,E=kid?1.2:1;if(kid){wide=1.06;nose=.78;full=.95;beard=0;head.scale.setScalar(1.09)}
  if(lady){wide=.945;nose=.8;full=1.35;beard=0}
  const tone=skin.color,mane=hair.color;
  // y, half width, front depth, back depth
@@ -191,15 +195,15 @@ function sculptHead(head,skin,hair,i,lady=false){
  const hairline=[[0,.066],[.5,.064],[.85,.05],[1.12,.012],[1.35,-.014],[1.5,.006],[1.75,.004],[2.05,-.03],[pi,-.052]];
  function surf(a,y){
  let w,f,b;if(y<=.035)[w,f,b]=along(skull,y);else{let r=Math.sqrt(Math.max(0,1-((y-.035)/.0935)**2));w=.077*r;f=.0955*r;b=.101*r}
- w*=wide;if(lady){w*=1-.13*ramp(-.02,-.095,y);f*=1-.03*ramp(-.05,-.1,y)}let s=Math.sin(a),c=Math.cos(a),x=w*s,z=c>0?f*Math.pow(c,.86):b*c,X=Math.abs(x),front=ramp(.12,.5,c);
+ w*=wide;if(kid){w*=1+.035*bump(0,y,0,-.045,1,.03)-.1*ramp(-.06,-.115,y)}if(lady){w*=1-.13*ramp(-.02,-.095,y);f*=1-.03*ramp(-.05,-.1,y)}let s=Math.sin(a),c=Math.cos(a),x=w*s,z=c>0?f*Math.pow(c,.86):b*c,X=Math.abs(x),front=ramp(.12,.5,c);
  let bridge=ramp(.012,-.038,y)*(1-ramp(-.0435,-.049,y)),d=
- -.0115*bump(X,y,.031,-.004,.0165,.0105)+(lady?.001:.0045)*bump(X,y,.03,.0135,.021,.0065)
- +(lady?.0025+.0135*bridge:.004+.0175*bridge)*Math.exp(-((x/(.0072+.0045*bridge*nose))**2))*(y<.014&&y>-.05?1:0)*ramp(.014,.0,y)
+ -.0115*bump(X,y,.031,-.004,.0165,.0105)+(lady||kid?.001:.0045)*bump(X,y,.03,.0135,.021,.0065)
+ +(lady||kid?.0025+.0135*bridge:.004+.0175*bridge)*Math.exp(-((x/(.0072+.0045*bridge*nose))**2))*(y<.014&&y>-.05?1:0)*ramp(.014,.0,y)
  +.0075*bump(X,y,.0118*nose,-.0385,.0052,.0055)
  +.0052*full*bump(X,y,0,-.0592,.0175,.0038)+.0068*full*bump(X,y,0,-.0695,.0155,.0046)-.0045*bump(X,y,0,-.0645,.02,.0016)-.0035*bump(X,y,0,-.0785,.018,.0045)
- +.0062*bump(X,y,0,-.099,.017,.0105)+.005*bump(X,y,.048,-.026,.015,.013)-.0035*bump(X,y,.046,-.06,.013,.016)-.0018*bump(X,y,0,-.0525,.0028,.004);
+ +.0062*bump(X,y,0,-.099,.017,.0105)+.005*bump(X,y,.048,kid?-.036:-.026,.015,.013)-(kid?0:.0035)*bump(X,y,.046,-.06,.013,.016)-.0018*bump(X,y,0,-.0525,.0028,.004);
  z+=d*front;
- let line=along(hairline,Math.abs(a))[0],m=ramp(line-.003,line+.0065,y),top=ramp(.015,.07,y),t=m*thick*(.35+.65*top)*(1+(style===2?.3:.14)*Math.sin(a*31+y*620)*Math.sin(y*410-a*17));
+ let line=along(hairline,Math.abs(a))[0],m=ramp(line-.003,line+.0065,y),top=ramp(.015,.07,y),t=m*thick*(style===3?.2+.8*top:.35+.65*top)*(1+(style>1?.3:.14)*Math.sin(a*31+y*620)*Math.sin(y*410-a*17));
  let n=Math.hypot(x/w||0,(y-.02)/.11,z/f||0)||1;if(m>0){x*=1+t/.08;z*=1+t/.095;y+=t*top*1.05+(style===1?.0035*ramp(.07,.1,y)*front:0)}
  return{x,y,z,m,top,front}
  }
@@ -207,37 +211,44 @@ function sculptHead(head,skin,hair,i,lady=false){
  const N=50;let p=[],col=[],ix=[],gl=[],C=new T.Color(),lip=tone.clone().lerp(new T.Color(lady?0xc2455a:0x9a3f3a),lady?.72:.5).multiplyScalar(.9);
  for(let r=0;r<rows.length;r++)for(let j=0;j<=N;j++){
  let t=j/N*2-1,a=Math.sign(t)*Math.pow(Math.abs(t),1.42)*pi,q=surf(a,rows[r]),X=Math.abs(q.x),y=rows[r];p.push(q.x,q.y,q.z);
- let f=q.front,shade=1-.3*f*bump(X,y,.031,-.001,.015,.009)-.18*f*bump(X,y,.016,-.045,.006,.004)-.26*ramp(-.1,-.122,y)-.12*f*bump(X,y,0,-.079,.02,.004)+.07*f*bump(X,y,0,-.03,.008,.018)+.05*f*bump(X,y,0,.04,.04,.018);
+ let f=q.front,shade=1-(kid?.12:.3)*f*bump(X,y,.031,-.001,.015,.009)-(kid?.07:.18)*f*bump(X,y,.016,-.045,.006,.004)-.26*ramp(-.1,-.122,y)-.12*f*bump(X,y,0,-.079,.02,.004)+.07*f*bump(X,y,0,-.03,.008,.018)+.05*f*bump(X,y,0,.04,.04,.018);
  C.copy(tone).multiplyScalar(shade);C.r*=1+.07*f*bump(X,y,.045,-.032,.016,.014);
  C.lerp(lip,f*Math.min(1,1.5*(bump(X,y,0,-.0592,.0185,.0036)+bump(X,y,0,-.0695,.0165,.0042))));
  C.multiplyScalar(1-.5*f*bump(X,y,0,-.0645,.021,.0014));
  C.lerp(mane,beard*.62*ramp(-.045,-.062,y+.25*Math.max(0,.03-X)*(y>-.075?-1:0))*ramp(.98,.8,Math.abs(a)/2)*(1-Math.min(1,1.6*bump(X,y,0,-.0645,.021,.008))));
- let cover=q.m*(style===2||lady?.97:.62+.36*ramp(-.01,.05,y));C.lerp(mane,cover);if(q.m>.5)C.multiplyScalar(.82+.36*(Math.sin(j*7.7+r*13.1)*.5+.5));
+ let cover=q.m*(style>1||lady?.97:.62+.36*ramp(-.01,.05,y));C.lerp(mane,cover);if(q.m>.5)C.multiplyScalar(.82+.36*(Math.sin(j*7.7+r*13.1)*.5+.5));
  col.push(C.r,C.g,C.b);gl.push(.62*(1-q.m)+.25*q.m);if(r&&j){let n=r*(N+1)+j;ix.push(n-N-2,n-N-1,n,n-N-2,n,n-1)}
  }
  let geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(p,3));geo.setAttribute('color',new T.Float32BufferAttribute(col,3));geo.setAttribute('gloss',new T.Float32BufferAttribute(gl,1));geo.setIndex(ix);geo.computeVertexNormals();sealed(geo,N);
  mesh(head,geo,new T.MeshLambertMaterial({vertexColors:true}));
- if(style===2){let curl=new T.SphereGeometry(1,6,4);for(let j=0;j<170;j++){let y=.03+.0965*Math.sqrt(1-((j+.5)/170)),q=surf((j*2.39996)%(2*pi)-pi,y);if(q.m<.9)continue;let k=.0105+.004*rnd();mesh(head,curl,hair,q.x*.97,q.y-.004,q.z*.97).scale.set(k,k,k)}}
+ if(style>1){let curl=new T.SphereGeometry(1,6,4);for(let j=0;j<170;j++){let y=.03+.0965*Math.sqrt(1-((j+.5)/170)),q=surf((j*2.39996)%(2*pi)-pi,y);if(q.m<.9)continue;let k=(.0105+.004*rnd())*(style===3?1.5:1);mesh(head,curl,hair,q.x*.97,q.y-.004,q.z*.97).scale.set(k,k,k)}}
  head.face={brows:[],lips:[],lids:[],mouth:null};
- let ear=new T.MeshLambertMaterial({color:tone.clone().multiplyScalar(.93)}),hollow=new T.MeshLambertMaterial({color:tone.clone().multiplyScalar(.55)}),eyeWhite=new T.MeshLambertMaterial({color:0xe9e2dc}),iris=new T.MeshLambertMaterial({color:i===3||i===8?0x54714f:0x3a2114}),black=new T.MeshLambertMaterial({color:0x080605}),lidSkin=new T.MeshLambertMaterial({color:tone.clone().multiplyScalar(.84)}),lash=new T.MeshLambertMaterial({color:0x17100d}),lipSkin=new T.MeshLambertMaterial({color:lip});
+ let ear=new T.MeshLambertMaterial({color:tone.clone().multiplyScalar(.93)}),hollow=new T.MeshLambertMaterial({color:tone.clone().multiplyScalar(.55)}),eyeWhite=new T.MeshLambertMaterial({color:0xe9e2dc}),iris=new T.MeshLambertMaterial({color:kid?eyeTones[profile.eyes]:i===3||i===8?0x54714f:0x3a2114}),black=new T.MeshLambertMaterial({color:0x080605}),lidSkin=new T.MeshLambertMaterial({color:tone.clone().multiplyScalar(.84)}),lash=new T.MeshLambertMaterial({color:0x17100d}),lipSkin=new T.MeshLambertMaterial({color:lip});
  ear.userData.gloss=lidSkin.userData.gloss=.5;eyeWhite.userData.gloss=iris.userData.gloss=black.userData.gloss=1;lipSkin.userData.gloss=.8;
  const at=(x,y)=>{let lo=0,hi=1.4;for(let k=0;k<14;k++){let m=(lo+hi)/2;surf(m,y).x<x?lo=m:hi=m}return surf(lo,y).z};
  for(let s of [-1,1]){
  let e=oval(head,ear,s*.0795*wide,-.013,-.008,.0075,.0265,.0145);e.rotation.set(-.12,s*.42,s*.1);let h=oval(head,hollow,s*.0845*wide,-.011,-.001,.0042,.016,.0072);h.rotation.set(-.12,s*.42,s*.1);oval(head,ear,s*.0855*wide,-.012,.0065,.004,.009,.0045);
  let z=at(.031,-.004)-.0065;
- oval(head,eyeWhite,s*.031,-.004,z,.0125,.0115,.0125);oval(head,iris,s*.0305,-.004,z+.0094,.0062,.0062,.0036);oval(head,black,s*.0305,-.004,z+.0122,.0027,.0027,.0012);oval(head,eyeWhite,s*.0305+.0016,-.0022,z+.0129,.0008,.0008,.0005);
- let lid=bone(head,s*.031,-.004,z);lid.userData={s,solid:true};let shell=new T.SphereGeometry(.0139,14,7,0,pi*2,0,pi*.5);mesh(lid,shell,lidSkin).rotation.x=-.2;let rim=mesh(lid,new T.TorusGeometry(lady?.0143:.0139,lady?.0014:.0006,4,20,pi),lash);rim.rotation.x=pi/2-.2;head.face.lids.push(lid);
+ oval(head,eyeWhite,s*.031,-.004,z,.0125*E,.0115*E,.0125);oval(head,iris,s*.0305,-.004,z+.0094,.0062*E,.0062*E,.0036);oval(head,black,s*.0305,-.004,z+.0122,.0027*E,.0027*E,.0012);oval(head,eyeWhite,s*.0305+.0018,-.002,z+.0129,.0009*E,.0009*E,.0006);
+ let lid=bone(head,s*.031,-.004,z);lid.userData={s,solid:true};let shell=new T.SphereGeometry(.0139*(kid?1.08:1),14,7,0,pi*2,0,pi*.5);mesh(lid,shell,lidSkin).rotation.x=-.2;let rim=mesh(lid,new T.TorusGeometry(lady?.0143:.0139,lady?.0014:.0006,4,20,pi),lash);rim.rotation.x=pi/2-.2;head.face.lids.push(lid);
  let low=mesh(head,new T.SphereGeometry(.0137,14,5,0,pi*2,pi*.68,pi*.32),lidSkin,s*.031,-.004,z);low.rotation.x=-.1;
- let brow=bone(head,s*.033,.0125,at(.033,.0125)+.0005);brow.userData={s,solid:true};let arc=mesh(brow,new T.TorusGeometry(.026,lady?.0016:.003,6,12,1.1),hair,0,-.0245,-.002);arc.rotation.set(-.08,s*.3,pi/2-.58);arc.scale.set(1,1,1.3);head.face.brows.push(brow);
+ let brow=bone(head,s*.033,.0125,at(.033,.0125)+.0005);brow.userData={s,solid:true};let arc=mesh(brow,new T.TorusGeometry(.026,lady?.0016:kid?.0021:.003,6,12,1.1),hair,0,-.0245,-.002);arc.rotation.set(-.08,s*.3,pi/2-.58);arc.scale.set(1,1,1.3);head.face.brows.push(brow);
  oval(head,black,s*.0065*nose,-.0462,at(.0065,-.045)-.0028,.0032,.0014,.003)
  }
+ // an open, toothy smile that grows out of the closed mouth
+ {let grin=head.face.grin=bone(head,0,-.063,at(0,-.063)-.016);grin.userData.solid=true;let g=[],cc=[],ii=[],n=16,m=7,shades=[lip,0xf3efe9,0xf3efe9,0xf3efe9,0x35100f,0x8f3b3a,0x35100f,lip].map(c=>new T.Color(c)),W=kid?.03:.0265;
+ for(let r=0;r<=m;r++)for(let j=0;j<=n;j++){let u=j/n*2-1,top=-.0585+.0095*u*u,deep=.0175*Math.pow(Math.max(0,1-u*u),.62),k=[-.09,.0,.2,.42,.46,.8,.98,1.12][r],x=u*W*(r===0||r===m?1.05:1),y=top-deep*k-(r===m?.001:0)+(r===0?.0016:0);g.push(x,y+.063,at(Math.abs(x),y)+(r===0||r===m?.0018:.0034)-(at(0,-.063)-.016));let q=Math.abs(u)>.74&&r>0&&r<4?shades[4]:shades[r];cc.push(q.r,q.g,q.b);if(r&&j){let v=r*(n+1)+j;ii.push(v-n-2,v-1,v-n-1,v-n-1,v-1,v)}}
+ let geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(g,3));geo.setAttribute('color',new T.Float32BufferAttribute(cc,3));geo.setIndex(ii);geo.computeVertexNormals();mesh(grin,geo,new T.MeshLambertMaterial({vertexColors:true}))}
+ if(kid&&profile.glasses){let frame=new T.MeshLambertMaterial({color:glassTones[profile.glasses]});frame.userData.gloss=.9;let z=at(.031,-.004)+.019;
+ for(let s of [-1,1]){let ring=mesh(head,new T.TorusGeometry(.024,.0022,7,24),frame,s*.0325,-.004,z);ring.rotation.y=s*.24;ring.scale.set(1.08,.92,1);box(head,frame,s*.0665*wide,.0,z-.05,.0035,.005,.094).rotation.y=s*-.2}
+ box(head,frame,0,.001,z+.0045,.02,.0032,.0032)}
  let front=at(0,-.0645);
  for(let s of [-1,1]){let l=bone(head,0,-.066,front-.0018);l.userData={s,solid:true};oval(l,lipSkin,s*.0072,.0004,-.0026,.0108,.0022,.0034);head.face.lips.push(l)}
  let mouth=head.face.mouth=bone(head,0,-.0685,front-.0005);mouth.userData.solid=true;oval(mouth,0x2c0b0b,0,0,0,.0155,.0098,.0048);oval(mouth,0xe8e2da,0,.0052,.0012,.0115,.0026,.0042)
 }
 function athlete(i,ref=false){
  let blue=i<5,keeper=!ref&&i%5===0,kit=kitNow(),shirt=ref?REF_SHIRT:keeper?(blue?kit.keeper||0xfbaf17:0x12b783):blue?kit.shirt:0xe2162e,trim=ref?0x15181f:blue?kit.trim:0xffd299,pants=ref?0x15181f:keeper?navy:blue?kit.pants:0x141c36;
- let skin=[0x874128,0xce8457,0x6f3825,0xf1b584,0xb76d43][(i*3)%5],hair=i===4?[0x221713,0x51301c,0x151318][profile.hair]:i===3?0x704029:0x231916;
+ let skin=i===4?skinTones[profile.skin]:[0x874128,0xce8457,0x6f3825,0xf1b584,0xb76d43][(i*3)%5],hair=i===4?hairTones[profile.hue]:i===3?0x704029:0x231916;
  skin=new T.MeshLambertMaterial({color:skin});skin.color.multiplyScalar(1.06+.42*(1-Math.min(1,skin.color.r*1.25)));skin.userData.gloss=.62;hair=new T.MeshLambertMaterial({color:hair});hair.userData.gloss=.35;
  let boot=new T.MeshLambertMaterial({color:i===4?shoeColors[profile.boots]:ref?0x16181c:i%2?0x142136:0xff5b11});boot.userData.gloss=.95;
  let root=group(),rig=group(root),body=bone(rig,0,.91,0),head=bone(body,0,.711,.042),legs=[],arms=[];
@@ -285,7 +296,7 @@ function athlete(i,ref=false){
  }
  batch(body);batch(head);
  bindPlayer(rig);
- let stature=[1.068,1.026,.986,1.011,1.02,1.072,1.047,1.014,.974,1.038][i]||1.02;rig.scale.set([1.05,1.075,.945,.968,1,1.08,1.086,.977,.944,1.028][i]||.99,stature,stature);if(ref)rig.scale.set(.87,.965,.93);
+ let stature=[1.068,1.026,.986,1.011,1.02,1.072,1.047,1.014,.974,1.038][i]||1.02;rig.scale.set([1.05,1.075,.945,.968,1,1.08,1.086,.977,.944,1.028][i]||.99,stature,stature);if(ref)rig.scale.set(.87,.965,.93);if(i===4){let t=[.89,.955,1.02][profile.tall];rig.scale.set(t*.97,t,t)}
  rig.traverse(m=>{if(m.isMesh)m.castShadow=true});
  return {root,rig,body,head,legs,arms,tail,i,x:0,z:0,angle:blue?pi/2:-pi/2,speed:0,phase:0,kick:0}
 }
@@ -318,7 +329,7 @@ function pose(p,t,dt){
  if(p.trick>0)p.rig.rotation.y+=2*pi*smooth(p.trick/.48);
  if(p.carry&&!dive){for(let a of p.arms){a.upper.rotation.z=a.s*.03;a.upper.rotation.x=-.44;a.lower.rotation.x=-1.65;a.lower.rotation.z=-a.s*.3}}
  motionLayer(p,t);express(p,t,dt);
- if(p.cheer){let jump=Math.max(0,Math.sin(t*8));p.rig.position.y=.33*jump;for(let a of p.arms){a.upper.rotation.z=a.s*(profile.celebration?1.52:2.53);a.lower.rotation.x=-.18}if(profile.celebration&&!showCup)p.rig.rotation.y+=t*3.5;if(showCup){p.rig.position.y=0;p.rig.rotation.y=0;for(let a of p.arms){a.upper.rotation.z=a.s*2.92;a.lower.rotation.x=-.42}}}
+ if(p.cheer)rejoice(p,t)
 }
 let football=group();
 {

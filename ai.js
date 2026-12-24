@@ -25,7 +25,7 @@ function pick(list,spot,current){
  return best
 }
 function attackShape(team,free,carrier,diff){
- let way=team?-1:1,taken=[carrier];
+ let way=team?-1:1,taken=[carrier];if(!team&&soloOn()&&owner!==4)taken.push(players[4]);
  // wide players first, so the forward and defender space themselves around them
  for(let p of free.slice().sort((a,b)=>[9,3,0,1,2][a.i%5]-[9,3,0,1,2][b.i%5])){
   let r=p.i%5,bx=ball.x+clamp((carrier.vx||0)*.6,-4,4),bz=ball.z;
@@ -90,11 +90,11 @@ function teamBrain(dt,diff){
    if(flight){ // the best placed team-mate runs onto the pass
     let go=landing||{x:ball.x+ball.vx*.45,z:ball.z+ball.vz*.45},r=pick(mine.filter(p=>p.i!==last),go,-1),me=team===0&&!trainingMode?players[active]:null;
     if(me&&(manual>0&&me.i!==last||dist(me,go)<6))r=null; // Adam's player is already the receiver
-    if(team&&passTo&&mine.includes(passTo))r=passTo;
+    if((team||soloOn())&&passTo&&mine.includes(passTo))r=passTo;else if(!team&&soloOn()&&passTo===players[4]&&airtime<1.4)r=null;
     AI.press[team]=-1;
     if(r){job(r,'receive',go.x,go.z,6.4);mine=mine.filter(p=>p!==r)}
    }else AI.press[team]=-1;
-   if(team&&held)mine=startRun(team,mine,carrier,diff);
+   if((team||soloOn())&&held)mine=startRun(team,mine,carrier,diff);
    attackShape(team,mine,carrier,diff)
   }else{
    AI.state[team]='defend';
@@ -107,6 +107,7 @@ function teamBrain(dt,diff){
 function passScore(p,q,aim){
  let team=+opp(p.i),way=team?-1:1,d=dist(p,q),gap=laneGap(p,q,team);
  let s=(q.x-p.x)*way*(team?.75:.45)-Math.abs(d-11)*.22-Math.max(0,7-d)*1.2+Math.min(5,spaceAt(q,team))*.6+Math.min(2.2,gap)*(aim?1.3:3);
+ if(!team&&q.i===4&&soloOn())s+=4;
  if(aim)s+=19*(dir.x*(q.x-p.x)+dir.z*(q.z-p.z))/(d||1);
  else if(gap<.9)s-=6;
  return s

@@ -97,6 +97,10 @@ function giveRoom(p,dt){
 const safeMate=p=>{let team=+opp(p.i),q=outfield(team).sort((a,b)=>passScore(p,b,false)-passScore(p,a,false))[0];return q&&laneGap(p,q,team)>2.5&&spaceAt(q,team)>3.4};
 function keeperRestart(p){
  if(p.dive||hold<.45)return;
+ if(p.i===0&&soloOn()){ // Adam calls for it, or the keeper decides
+ if(call.pass>0||hold>p.gk.wait+.8&&laneGap(p,players[4],0)>1.6&&spaceAt(players[4],0)>2.5){call.pass=0;mateKick(toAdam(p));return}
+ if(hold<p.gk.wait+1.2)return;
+ if(safeMate(p))mateKick('pass');else if(hold>p.gk.wait+2.5)mateKick('punt');return}
  if(p.i===0&&!trainingMode){
  if(queued){let q=queued;queued=null;act(q.name,q.duration,q.swipe,true);return}
  if(hold<4.5)return

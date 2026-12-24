@@ -9,10 +9,11 @@
  scene.environment=maker.fromScene(room,.03).texture;renderer.toneMapping=keep;maker.dispose()}catch{renderer.toneMapping=T.ACESFilmicToneMapping;renderer.setRenderTarget(null)}
 }
 const lookTime={value:0},cheerUp={value:0},people=(()=>{
- const cols=8,rowsN=4,map=texture(1024,1024,(c,w,h)=>{
- let W=w/cols,H=h/rowsN,skins=['#f0bd94','#d79a6c','#a96f48','#7c4a30','#5a3322'],tops=['#1c5fe0','#1c5fe0','#1550c4','#2f74ee','#dfe6f2','#f4f6fa','#c42a36','#a81f2c','#1d2536','#2c3444','#54616f','#e0b02c','#3b6b52','#8c97a6','#6b3f63','#123a96'];
+ const cols=8,rowsN=4,faces=Array.from({length:32},(_,k)=>[~~(rnd()*5),~~(rnd()*(k%5?3:5))]),shades=(c,k)=>'#'+new T.Color(c).multiplyScalar(k).getHexString();
+ const paint=(c,w,h,home=0x1c5fe0,away=0xc42a36)=>{
+ c.clearRect(0,0,w,h);let W=w/cols,H=h/rowsN,skins=['#f0bd94','#d79a6c','#a96f48','#7c4a30','#5a3322'],tops=[shades(home,1),shades(home,1),shades(home,.8),shades(home,1.2),'#dfe6f2','#f4f6fa',shades(away,1),shades(away,.8),'#1d2536','#2c3444','#54616f','#e0b02c','#3b6b52','#8c97a6','#6b3f63',shades(home,.6)];
  for(let k=0;k<cols*rowsN;k++){
- let up=k%7===3||k%7===6,skin=skins[~~(rnd()*5)],top=tops[k%tops.length],x=(k%cols)*W+W/2,y=~~(k/cols)*H,hair=['#17110e','#2b1c13','#4a2f1c','#8a6a3e','#7d7d80'][~~(rnd()*(k%5?3:5))];
+ let up=k%7===3||k%7===6,skin=skins[faces[k][0]],top=tops[k%tops.length],x=(k%cols)*W+W/2,y=~~(k/cols)*H,hair=['#17110e','#2b1c13','#4a2f1c','#8a6a3e','#7d7d80'][faces[k][1]];
  c.save();c.beginPath();c.rect(x-W/2+2,y+2,W-4,H-4);c.clip();c.translate(x,y);
  c.lineCap='round';c.lineJoin='round';
  let arm=(s)=>{c.strokeStyle=top;c.lineWidth=19;c.beginPath();c.moveTo(s*29,112);if(up)c.lineTo(s*43,78);else c.lineTo(s*39,160);c.stroke();c.strokeStyle=skin;c.lineWidth=13;c.beginPath();if(up){c.moveTo(s*44,72);c.lineTo(s*34,24)}else{c.moveTo(s*39,164);c.lineTo(s*15,190)}c.stroke();if(up){c.fillStyle=skin;c.beginPath();c.arc(s*33,18,9,0,7);c.fill()}};
@@ -26,7 +27,7 @@ const lookTime={value:0},cheerUp={value:0},people=(()=>{
  c.fillStyle=hair;c.beginPath();c.ellipse(0,43,18.5,k%4===1?19:15,0,pi,2*pi);c.fill();if(k%4===1){c.fillRect(-18.5,42,6,34);c.fillRect(12.5,42,6,34)}
  c.fillStyle='#0007';c.fillRect(-10,51,6,3);c.fillRect(4,51,6,3);c.fillStyle=up?'#4a1414':'#0005';c.fillRect(-5,64,10,up?6:2);
  c.restore()}
- });map.anisotropy=2;
+ },map=texture(1024,1024,paint);map.anisotropy=2;
  const spots=[],eye=new T.Object3D();
  for(let [i,len] of [[0,70],[1,47],[3,47]]){
  let turn=i*pi/2,ox=i===1?-26-EX:i===3?26+EX:0,oz=i===0?-16-EZ:0;
@@ -44,7 +45,7 @@ const lookTime={value:0},cheerUp={value:0},people=(()=>{
  let m=new T.InstancedMesh(geo,material,spots.length),tint=new T.Color();
  spots.forEach(([x,y,z,turn],n)=>{eye.position.set(x,y,z);eye.rotation.y=turn;let size=.9+rnd()*.2;eye.scale.set(rnd()<.5?-size:size,size,size);eye.updateMatrix();m.setMatrixAt(n,eye.matrix);
  let k=~~(rnd()*cols*rowsN);cell.set([(k%cols)/cols,1-(~~(k/cols)+1)/rowsN,rnd()*6.283,rnd()],n*4);let b=.62+.38*rnd();m.setColorAt(n,tint.setRGB(b,b,b))});
- geo.setAttribute('cell',new T.InstancedBufferAttribute(cell,4));m.frustumCulled=false;scene.add(m);m.userData.all=spots.length;return m
+ geo.setAttribute('cell',new T.InstancedBufferAttribute(cell,4));m.frustumCulled=false;scene.add(m);m.userData.all=spots.length;m.userData.paint=(home,away)=>{let el=map.image;paint(el.getContext('2d'),el.width,el.height,home,away);map.needsUpdate=true};return m
 })();
 // Soft glow around the roof lights
 const glow=(()=>{

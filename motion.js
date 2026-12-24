@@ -159,14 +159,15 @@ function express(p,t,dt){
  else if(state==='goal')side===goalTeam?happy=1:cross=1;
  else if(state==='pen'&&penDone){let shooter=p.i%5!==0;shooter===penScored?happy=1:cross=1}
  else if(['frustrated','fall','stumble','appeal'].includes(n)||p.sulk>0)cross=1;
- else if(state==='menu'||entry>0)happy=.55;
+ else if(state==='menu'||entry>0)happy=p.i===4&&proOpen()?.85:.55;
  let puff=happy>.6?0:sat(((p.effort||0)-.3)*2),ease=1-Math.exp(-dt*7);
  m.happy=mix(m.happy,happy,ease);m.cross=mix(m.cross,cross,ease);m.puff=mix(m.puff,puff,ease);
  let breath=.5+.5*Math.sin(t*9+p.i);
+ {let g=sat(m.happy*1.7-.55);if(g<.08)f.grin.scale.setScalar(.001);else f.grin.scale.set(.8+.2*g,.25+.75*g,1)}
  for(let b of f.brows){b.position.y=.0045+.006*m.happy-.0035*m.cross+.002*m.puff;b.rotation.z=b.userData.s*(.12-.2*m.happy+.42*m.cross-.25*m.puff)}
  for(let c of f.lips){c.rotation.z=c.userData.s*(.05+.24*m.happy-.3*m.cross)*(1-m.puff*.7);c.position.y=-.066-.002*m.happy;c.scale.x=1+.25*m.happy}
- let wink=(t+p.i*1.37)%(3.1+p.i*.23),shut=Math.max(0,1-Math.abs(wink-.09)/.09);for(let l of f.lids)l.rotation.x=.13*m.happy+.12*m.cross+.92*shut;
+ let wink=(t+p.i*1.37)%(3.1+p.i*.23),shut=Math.max(0,1-Math.abs(wink-.09)/.09);for(let l of f.lids)l.rotation.x=(p.i===4?-.16:0)+.13*m.happy+.12*m.cross+.92*shut;
  let open=Math.max(.5*sat(m.happy*2-1),m.puff*(.45+.55*breath));
- f.mouth.scale.set(1+.3*m.happy-.25*m.puff,.02+open,.3+.7*sat(open*3));
+ if(m.happy>.45)f.mouth.scale.setScalar(.001);else f.mouth.scale.set(1+.3*m.happy-.25*m.puff,.02+open,.3+.7*sat(open*3));
  p.body.rotation.x+=.03*m.puff*(breath-.5)
 }

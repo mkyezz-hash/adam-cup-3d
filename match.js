@@ -400,6 +400,7 @@ $('angle').onclick=()=>{angleChoice=(angleChoice+1)%3;timer=.84;$('angle').textC
 venue();reset();worn=look();signs();whoButtons();let before=performance.now();
 function frame(ms){
  let dt=Math.min(.08,(ms-before)/1000);before=ms;
+ if(!$('intro').hidden&&$('film').currentTime>.8){requestAnimationFrame(frame);return}
  if(state!=='pause'&&state!=='end')elapsed+=dt;
  if(stickId===null)dir={x:Number(!!(keys.KeyD||keys.ArrowRight))-Number(!!(keys.KeyA||keys.ArrowLeft)),z:Number(!!(keys.KeyS||keys.ArrowDown))-Number(!!(keys.KeyW||keys.ArrowUp))};
  if(innerHeight>innerWidth)pause();if(crowdGain)crowdGain.gain.value=mute||document.hidden||['menu','end','pause'].includes(state)?0:state==='goal'?(adamGoal()?1.15:.88):.31;

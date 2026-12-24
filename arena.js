@@ -126,7 +126,7 @@ function jersey(g,i,back){
 let shade=texture(128,128,c=>{let grad=c.createRadialGradient(64,64,0,64,64,64);grad.addColorStop(0,'#00140bd9');grad.addColorStop(1,'#00140b00');c.fillStyle=grad;c.fillRect(0,0,128,128)});
 const shadowMat=new T.MeshBasicMaterial({map:shade,transparent:true,depthWrite:false});
 function shadow(g,x,z,w,d){let s=plane(g,shadowMat,x,.012,z,w,d);s.rotation.x=-pi/2;return s}
-const profile={ground:0,rules:1,adapt:1,skills:[0,0,0,0],club:0,squad:[0,1,2],awards:0,form:0,world:0,kit:0,hair:0,boots:0,level:0,goals:0,assists:0,wins:0,cups:0,xp:0,drills:0,difficulty:0,aidebug:0,graphics:1,night:0,weather:0,celebration:0,solo:0,tire:1,intro:1,skin:4,eyes:0,glasses:0,tall:1,muted:false,cup:null,team:null,tours:{cl:null,wc:null},titles:{cl:0,wc:0}};
+const profile={ground:0,rules:1,adapt:1,skills:[0,0,0,0],club:0,squad:[0,1,2],awards:0,form:0,world:0,kit:0,hair:0,boots:0,level:0,goals:0,assists:0,wins:0,cups:0,xp:0,drills:0,difficulty:0,aidebug:0,graphics:1,night:0,weather:0,celebration:0,solo:0,tire:1,intro:1,tips:0,skin:4,eyes:0,glasses:0,tall:1,muted:false,cup:null,team:null,tours:{cl:null,wc:null},titles:{cl:0,wc:0}};
 try{Object.assign(profile,JSON.parse(localStorage.getItem('adam-pro2')||'{}'))}catch{}
 if(!(profile.hue>=0))profile.hue=profile.hair===1?1:0; // hair colour used to come with the style
 if(!Array.isArray(profile.squad)||profile.squad.length!==3)profile.squad=[0,1,2];

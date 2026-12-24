@@ -14,7 +14,7 @@ function laneGap(a,b,team){ // distance from the nearest rival of `team` to the 
  return best
 }
 const spaceAt=(q,team)=>players.reduce((m,r)=>+opp(r.i)!==team&&r.root.visible?Math.min(m,dist(q,r)):m,9);
-function clearAI(){AI.clock=0;AI.key='';AI.press=[-1,-1];AI.cover=[-1,-1];AI.runWait=0;for(let p of players)p.ai=null;clearPlay()}
+function clearAI(){AI.clock=0;AI.key='';AI.press=[-1,-1];AI.cover=[-1,-1];AI.wait=[1,1];for(let p of players)p.ai=null;clearPlay()}
 // Keep a waiting spot out of the ball carrier's way.
 function clearOf(q,from,gap){let dx=q.x-from.x,dz=q.z-from.z,d=hyp(dx,dz);if(d>=gap)return q;if(d<.1){dx=0;dz=from.z>0?-1:1;d=1}return{x:from.x+dx/d*gap,z:from.z+dz/d*gap}}
 function job(p,name,x,z,speed){p.ai={job:name,x:clamp(x,-HL+2,HL-2),z:clamp(z,-HW+1.2,HW-1.2),speed}}
@@ -25,7 +25,8 @@ function pick(list,spot,current){
  return best
 }
 function attackShape(team,free,carrier,diff){
- let way=team?-1:1,taken=[carrier];if(!team&&soloOn()&&owner!==4)taken.push(players[4]);
+ let way=team?-1:1,taken=[carrier],help=spaceAt(carrier,team)<2.7?pick(free,carrier,-1):null; // somebody comes short when the carrier is under pressure
+ if(!team&&soloOn()&&owner!==4)taken.push(players[4]);
  // wide players first, so the forward and defender space themselves around them
  for(let p of free.slice().sort((a,b)=>[9,3,0,1,2][a.i%5]-[9,3,0,1,2][b.i%5])){
   let r=p.i%5,bx=ball.x+clamp((carrier.vx||0)*.6,-4,4),bz=ball.z;
@@ -34,7 +35,7 @@ function attackShape(team,free,carrier,diff){
   for(let dx of [-3.5,0,3.5])for(let dz of [-3.5,0,3.5]){
    let c={x:clamp(base.x+dx,-HL+3,HL-3),z:clamp(base.z+dz,-HW+1.8,HW-1.8)};
    let apart=Math.min(9,...taken.map(q=>dist(c,q)));
-   let s=Math.min(3,laneGap(carrier,c,team))*2.2+Math.min(5,spaceAt(c,team))*.8+Math.min(7,apart)*.9-Math.abs(dist(c,carrier)-10.5)*.3-Math.max(0,6.5-dist(c,carrier))*2-hyp(dx,dz)*.12;
+   let s=Math.min(3,laneGap(carrier,c,team))*2.2+Math.min(5,spaceAt(c,team))*.8+Math.min(7,apart)*.9-Math.abs(dist(c,carrier)-(p===help?7.4:10.5))*(p===help?.7:.3)-Math.max(0,6.5-dist(c,carrier))*2-hyp(dx,dz)*.12;
    if(p.ai?.job==='support')s+=Math.max(0,2-hyp(c.x-p.ai.x,c.z-p.ai.z)*.45);
    if(s>score){score=s;best=c}
   }
@@ -57,12 +58,12 @@ function defendShape(team,free,carrier,diff){
  }
  let spot=toGoal({x:carrier.x+(carrier.vx||0)*.4,z:carrier.z+(carrier.vz||0)*.4},team?5.6:6.2),second=pick(pool,spot,AI.cover[team]);
  AI.cover[team]=second?.i??-1;
- if(second){job(second,'cover',spot.x,spot.z,team?skillOf(diff,[4.9,6.3,7.6]):5.5);pool=pool.filter(p=>p!==second)}
+ if(second){job(second,'cover',spot.x,spot.z,team?skillOf(diff,[5.6,6.5,7.6]):5.5);pool=pool.filter(p=>p!==second)}
  let threats=outfield(1-team).filter(q=>q.i!==carrier.i).sort((a,b)=>Math.abs(gx-a.x)-Math.abs(gx-b.x));
  for(let q of threats){
   if(!pool.length)break;
   let m=pick(pool,q,-1),at=toGoal(q,team?1.7:2.4-diff*.35);
-  job(m,'mark',at.x*.88+ball.x*.12,at.z*.85+ball.z*.15,team?skillOf(diff,[4.7,5.8,6.9]):5.2);pool=pool.filter(p=>p!==m)
+  job(m,'mark',at.x*.88+ball.x*.12,at.z*.85+ball.z*.15,team?skillOf(diff,[5.4,6.2,6.9]):5.2);pool=pool.filter(p=>p!==m)
  }
  for(let p of pool){let at=toGoal(ball,9);job(p,'protect',at.x,at.z+(p.i%5-2.5)*3,4.8)}
 }
@@ -94,7 +95,7 @@ function teamBrain(dt,diff){
     AI.press[team]=-1;
     if(r){job(r,'receive',go.x,go.z,6.4);mine=mine.filter(p=>p!==r)}
    }else AI.press[team]=-1;
-   if((team||soloOn())&&held)mine=startRun(team,mine,carrier,diff);
+   if(held&&!trainingMode)mine=startRun(team,mine,carrier,diff);
    attackShape(team,mine,carrier,diff)
   }else{
    AI.state[team]='defend';
@@ -107,7 +108,7 @@ function teamBrain(dt,diff){
 function passScore(p,q,aim){
  let team=+opp(p.i),way=team?-1:1,d=dist(p,q),gap=laneGap(p,q,team);
  let s=(q.x-p.x)*way*(team?.75:.45)-Math.abs(d-11)*.22-Math.max(0,7-d)*1.2+Math.min(5,spaceAt(q,team))*.6+Math.min(2.2,gap)*(aim?1.3:3);
- if(!team&&q.i===4&&soloOn())s+=4;
+ if(!team&&q.i===4&&soloOn())s+=4;if(!team&&q.runT>0)s+=2.5;
  if(aim)s+=19*(dir.x*(q.x-p.x)+dir.z*(q.z-p.z))/(d||1);
  else if(gap<.9)s-=6;
  return s

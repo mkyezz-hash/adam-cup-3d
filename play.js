@@ -1,7 +1,7 @@
 'use strict';
 // Duels for the ball, rival defending and attacking moves, and set pieces (corners and free kicks).
 let camHold=0,trickWait=0,plan=null,passTo=null,setUp=null,landing=null; // a rival's chosen target, the set piece being prepared, where a high ball comes down
-function clearPlay(){camHold=trickWait=0;plan=passTo=setUp=landing=null;aimLine.visible=aimRing.visible=false;for(let p of players){p.duel=p.beat=p.numb=p.wall=p.nip=p.runT=0;p.spot=null}}
+function clearPlay(){camHold=trickWait=0;plan=passTo=setUp=landing=null;aimLine.visible=aimRing.visible=false;for(let p of players){p.duel=p.beat=p.numb=p.wall=p.nip=p.runT=p.first=0;p.spot=null}}
 
 // ---- Winning the ball ----
 const fromBehind=(p,c)=>(Math.sin(c.angle)*(p.x-c.x)+Math.cos(c.angle)*(p.z-c.z))/(dist(p,c)||1)<-.4;
@@ -14,8 +14,8 @@ function duel(p,diff,shield){
  if(Math.random()<skillOf(diff,cpu?[.85,.5,.3]:[.5,.5,.5])){p.duel=1;p.beat=.6;cue(p,'stumble',.38)}else p.duel=.35;
  return false}
  if(slipAway(p,c,diff))return false;
- let chance=cpu?skillOf(diff,[.14,.3,.6]):p.i===active?skillOf(diff,[.85,.6,.4]):skillOf(diff,[.68,.52,.38]);
- if(fromBehind(p,c))chance*=.55;if(shield)chance*=.35;
+ let chance=cpu?skillOf(diff,[.24,.46,.7]):p.i===active?skillOf(diff,[.85,.6,.4]):skillOf(diff,[.68,.52,.38]);
+ if(fromBehind(p,c))chance*=.55;if(shield)chance*=shieldGrip();
  if(Math.random()<chance)return true;
  p.duel=cpu?skillOf(diff,[1.25,.85,.6]):.8;p.beat=.28;cue(p,'poke',.31,p.lead);return false
 }
@@ -34,7 +34,7 @@ function standTackle(p){
  if(d>2.3)return;
  let c=players[owner],diff=profile.difficulty,behind=fromBehind(p,c),chance=mix(1,.3,sat((d-.85)/1.1))*[1.05,.88,.76][diff]*(behind?.42:1);
  if(d<1.85&&slipAway(p,c,diff))return;
- if(d<1.85&&Math.random()<chance){take(p.i);sound('kick');return}
+ if(d<1.85&&Math.random()<chance){take(p.i);sound('kick');charge(.1);return}
  cue(p,'poke',.36,p.lead);p.duel=[.45,.65,.8][diff];p.beat=[.2,.34,.42][diff];
  if(behind&&dist(p,c)<1.15&&Math.random()<[.1,.3,.4][diff])foul(p.i,false)
 }
@@ -47,10 +47,11 @@ function deflect(p){
 // The nearest rival stays goal-side, shows Adam wide, and steps in to win it when the moment is right.
 function contain(p,c,dt,diff){
  let gx=opp(p.i)?HL:-HL,lead=.1+.07*diff,cx=c.x+c.vx*lead,cz=c.z+c.vz*lead,nx=gx-cx,nz=-cz,l=hyp(nx,nz)||1;nx/=l;nz/=l;
- let side=(p.x-c.x)*nx+(p.z-c.z)*nz,every=skillOf(diff,[2.8,1.6,.7]);
+ let side=(p.x-c.x)*nx+(p.z-c.z)*nz,every=skillOf(diff,[2,1.2,.6]);
  if((p.nip-=dt)<=0)p.nip=every+.5;
  let go=p.nip<.5&&p.duel<=0||l<8,gap=side<0?2.6:go?.3:1.4;
- return[cx+nx*gap+c.vx*.16,cz+nz*gap+c.vz*.16-Math.sign(c.z)*.35*sat(Math.abs(c.z)/4)*(go?0:1),skillOf(diff,[5.1,6.7,7.9])]
+ if((go||hold>2.6)&&dist(p,c)<1.7&&dist(p,ball)>dist(p,c)*.9){let bx=ball.x-c.x,bz=ball.z-c.z,b=hyp(bx,bz)||1,s=(p.x-c.x)*-bz+(p.z-c.z)*bx,k=(p.x-c.x)*bx+(p.z-c.z)*bz<0?1.25:.25;s=Math.abs(s)>.08*b?Math.sign(s):p.i%2?1:-1;return[c.x-bz/b*s*k+bx*k+c.vx*.1,c.z+bx/b*s*k+bz*k+c.vz*.1,skillOf(diff,[5.8,6.9,7.9])]} // work round a player who shields the ball
+ return[cx+nx*gap+c.vx*.16,cz+nz*gap+c.vz*.16-Math.sign(c.z)*.35*sat(Math.abs(c.z)/4)*(go?0:1),skillOf(diff,[5.8,6.9,7.9])]
 }
 
 // Where a player can meet a rolling pass.
@@ -60,14 +61,15 @@ const inBox=(q,team)=>Math.abs(q.x-(team?-HL:HL))<9&&Math.abs(q.z)<8;
 // One player at a time sprints into the space behind the defence.
 function startRun(team,free,carrier,diff){
  let way=team?-1:1,runner=free.find(p=>p.runT>0);
- if(!runner&&(AI.runWait=(AI.runWait||0)-reaction(diff))<=0&&(carrier.x*way)>-12){
+ if(!runner&&(AI.wait[team]=(AI.wait[team]||0)-reaction(diff))<=0&&(carrier.x*way)>-12){
  runner=free.filter(p=>p.i%5!==1&&(p.x-carrier.x)*way>-5).sort((a,b)=>(b.i===last?6:0)-(a.i===last?6:0)+(b.x-a.x)*way)[0];
- if(runner){runner.runT=1.9;AI.runWait=skillOf(diff,[4.5,2.6,1.5])}
+ if(runner){runner.runT=1.9;AI.wait[team]=team?skillOf(diff,[4.5,2.6,1.5]):3.2}
  }
  if(!runner)return free;
- let line=Math.max(...outfield(1-team).map(q=>q.x*way),carrier.x*way),x=Math.min(HL-5,line+3.5)*way,z=clamp(runner.z*.6,-6.5,6.5);
- if(Math.abs(z-carrier.z)<4)z+=(carrier.z>0?-1:1)*4;
- job(runner,'run',x,z,skillOf(diff,[6.1,7.1,7.8]));return free.filter(p=>p!==runner)
+ let line=Math.max(...outfield(1-team).map(q=>q.x*way),carrier.x*way),x=Math.min(HL-5,line+3.5)*way,z=0,best=-Infinity;
+ for(let c of [-7.5,-4.5,-1.5,1.5,4.5,7.5]){ // the widest gap that is not on top of the carrier
+ let at={x,z:c},s=Math.min(5,spaceAt(at,team))*.8+Math.min(2.5,laneGap(carrier,at,team))*1.5-Math.abs(c-runner.z)*.35-Math.max(0,4-Math.abs(c-carrier.z))*1.5;if(s>best){best=s;z=c}}
+ job(runner,'run',x,z,team?skillOf(diff,[6.1,7.1,7.8]):7.3);return free.filter(p=>p!==runner)
 }
 // What a rival on the ball does next: 'shot', 'through', 'lob', 'pass' or null to keep dribbling.
 function rivalChoice(p,diff){

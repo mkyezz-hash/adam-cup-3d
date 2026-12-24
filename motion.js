@@ -27,9 +27,9 @@ function tickMotion(p,dt){
  p.sulk=Math.max(0,(p.sulk||0)-dt);
  p.touch=Math.max(0,p.touch-dt)
 }
-function queueStrike(p,kind,shot,power,angle,speed,range,vertical,air){
+function queueStrike(p,kind,shot,power,angle,speed,range,vertical,air,style){
  let delta=wrap(angle-p.angle),heel=!shot&&kind==='pass'&&Math.abs(delta)>2.44&&!p.carry&&!playType;
- let name=air|| (p.carry?(kind==='punt'?'punt':kind==='lob'?'throw':'roll'):kind==='punt'?'long':kind==='throw'?'throw':heel?'heel':kind==='shot'?(power>.86?'power':Math.abs(dir.z)>.48&&!opp(p.i)?'curl':'shot'):kind==='lob'&&Math.abs(p.z)>6?'cross':kind==='pass'&&range>13?'long':kind);
+ let name=air||style||(p.carry?(kind==='punt'?'punt':kind==='lob'?'throw':'roll'):kind==='punt'?'long':kind==='throw'?'throw':heel?'heel':kind==='shot'?(power>.86?'power':Math.abs(dir.z)>.48&&!opp(p.i)?'curl':'shot'):kind==='lob'&&Math.abs(p.z)>6?'cross':kind==='pass'&&range>13?'long':kind);
  let facing=heel?angle+pi:angle,turn=wrap(facing-p.angle);
  let lateral=(ball.x-p.x)*Math.cos(facing)-(ball.z-p.z)*Math.sin(facing);
  let sign=Math.abs(lateral)>.055?Math.sign(lateral):p.lead;

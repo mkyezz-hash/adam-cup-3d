@@ -44,7 +44,7 @@ function environment(dt){
 let summary,half,freeze=0,playType='',lastTouch=-1,style=0,spin=0,airtime=0,dynamicLevel=0,red=[],yellow=[],foulClock=0,formation,entry=0,angleChoice=0;
 function newFixture(){
  half=1;freeze=0;playType='';lastTouch=-1;spin=0;airtime=0;foulClock=0;red=[];yellow=[];entry=0;angleChoice=0;
- summary={pos:[0,0],goals:Array(10).fill(0),shots:[0,0],passes:[0,0],wins:Array(10).fill(0),saves:[0,0],cards:[0,0],assists:Array(5).fill(0),corners:[0,0]};
+ bolt.charge=0;bolt.told=false;tipAt=4;summary={pos:[0,0],goals:Array(10).fill(0),shots:[0,0],passes:[0,0],wins:Array(10).fill(0),saves:[0,0],cards:[0,0],assists:Array(5).fill(0),corners:[0,0]};
  dynamicLevel=profile.adapt?clamp((profile.form||0)*.13,-.45,.48):0;
  style=Math.max(0,(TOURS[tour]?.rivals||teams).indexOf(opponent))%3;
  formation=profile.squad||[0,1,2];
@@ -114,7 +114,7 @@ function contact(p,dt){
  let x=p.x+Math.sin(angle)*(reach+.095*phase)+.115*Math.cos(angle)*Math.cos(p.phase),z=p.z+Math.cos(angle)*(reach+.095*phase)-.115*Math.sin(angle)*Math.cos(p.phase);
  
  if(p.carry||p.i%5===0)return;
- let spring=70+phase*165,damper=Math.exp(-dt*19);
+ let loose=p.first>0,spring=(70+phase*165)*(loose?.1:1),damper=Math.exp(-dt*(loose?2.5:19));
  ball.vx=(ball.vx-p.vx)*damper+p.vx+(x-ball.x)*spring*dt;
  ball.vz=(ball.vz-p.vz)*damper+p.vz+(z-ball.z)*spring*dt;
  ball.x+=ball.vx*dt;ball.z+=ball.vz*dt;ball.h*=Math.exp(-dt*11);

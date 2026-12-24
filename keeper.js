@@ -5,7 +5,7 @@ let guard=0,handHold=0; // seconds a keeper's throw is safe from rivals, and how
 const handSpot=V(),handTmp=V();
 function clearKeepers(){guard=0;for(let p of players)p.gk=REST()}
 // Adam's own keeper is reliable at every level. Rival keepers follow the difficulty.
-const gkLevel=(cpu,diff)=>cpu?diff*.5-.12:1.5-profile.difficulty*.4;
+const gkLevel=(cpu,diff)=>cpu?skillOf(diff,[.32,.64,1.05]):1.5-profile.difficulty*.4;
 function ballPath(time,from=ball,s=spin){
  let b={x:from.x,z:from.z,h:from.h,vx:from.vx,vz:from.vz,vy:from.vy},list=[],dt=.03;
  for(let t=dt;t<=time;t+=dt){
@@ -28,15 +28,16 @@ function keeperBrain(p,dt,diff){
  let bx=(ball.x-gx)*out,away=Math.max(.6,hyp(bx,ball.z)),depth=away>27?3.4:clamp(.6+(away-5)*.13,.6,2.5);
  let x=gx+out*Math.max(.45,depth*Math.max(0,bx)/away),z=clamp(ball.z*depth/away,-2.85,2.85),speed=4+lvl*.5;
  if(owner<0&&!pending){
- let path=ballPath(1.5),pace=hyp(ball.vx,ball.vz),line=ball.vx*out<-.8?crossing(path,gx+out*.12,-out):null,danger=line&&Math.abs(line.z)<3.75&&line.h<2.7;
+ let path=ballPath(shotKind==='chip'?2:1.5),pace=hyp(ball.vx,ball.vz),line=ball.vx*out<-.8?crossing(path,gx+out*.12,-out):null,danger=line&&Math.abs(line.z)<3.75&&line.h<2.7;
  if(airtime<g.air)g.seen=false;g.air=airtime;
  if(danger&&!g.seen){ // a new shot: how long it takes to see it, and how well it is judged
  g.seen=true;let hidden=players.some(r=>r.i!==p.i&&r.i!==last&&r.root.visible&&(r.x-p.x)*(r.x-ball.x)<0&&Math.abs((r.x-p.x)*(ball.z-p.z)-(r.z-p.z)*(ball.x-p.x))/(dist(p,ball)||1)<.45);
  g.read=(drillTime?.2:skillOf(lvl,[.215,.17,.12]))+(hidden?.07:0)+(players.some(r=>r.wall>0)?.09:0); // a wall blocks the view
+ if(shotKind==='chip')g.read=skillOf(lvl,[.6,.5,.4])+Math.max(0,(p.x-gx)*out-1.8)*skillOf(lvl,[.24,.2,.16]);if(shotKind==='curl')g.read+=skillOf(lvl,[.17,.215,.23])*sat((dist(p,ball)-7.5)/4);if(shotKind==='low')g.read+=.035;if(shotKind==='bolt')g.read+=.11; // caught out
  g.err=((Math.random()+Math.random()-1)*skillOf(lvl,[1.7,1.15,.62])-spin*skillOf(lvl,[1.4,.9,.4]))*sat((pace-7)/14)
  }
  // loose balls, through balls and crosses the keeper can reach first
- if(!drillTime&&(!danger||pace<12)&&!(last===p.i&&lock>0)){
+ if(!drillTime&&(!danger||pace<12)&&!(shotKind==='chip'&&g.seen&&g.read>0)&&!(last===p.i&&lock>0)){
  let q=path.find(q=>(q.x-gx)*out>-.1&&(q.x-gx)*out<9.5&&Math.abs(q.z)<8.4&&q.h<2.3&&Math.max(0,dist(p,q)-.62)/(6+lvl*.35)+.1<=q.t);
  if(q){
  let rival=9,mate=9;for(let r of players)if(r.i%5&&r.root.visible){let t=Math.max(0,dist(r,q)-.55)/6.9;if(opp(r.i)===cpu)mate=Math.min(mate,t);else rival=Math.min(rival,t)}
@@ -44,7 +45,8 @@ function keeperBrain(p,dt,diff){
  g.claim=true;if(q.h>1.55&&q.t<.36&&!p.anim){cue(p,'claim',.62);p.jump=.3}
  return[q.x,q.z,6.5+lvl*.35]}
  }}
- if(danger&&(g.read-=dt)<=0){
+ if(danger&&(g.read-=dt)>0&&shotKind==='chip')return[p.x,p.z,1]; // flat-footed
+ if(danger&&g.read<=0){
  let meet=crossing(path,p.x,-out)||line,aim=clamp(meet.z+g.err,-3.4,3.4),gap=aim-p.z,far=Math.abs(gap),side=Math.sign(gap)||1;
  x=p.x;z=aim;speed=4.7+lvl*.5;
  if(!p.react&&!p.dive&&meet.t<clamp((far-.5)/5.4+.09,.14,.46)){
@@ -70,6 +72,7 @@ function keeperTouch(p,diff){
  let g=p.gk,cpu=opp(p.i),gx=cpu?HL:-HL,out=cpu?-1:1,lvl=gkLevel(cpu,diff),flying=p.dive?DIVE-p.dive:0;
  if(g.beat>0||flying>.8)return false;
  let high=p.anim?.name==='claim',reach=p.dive?.76+(g.low?.42:.78)*Math.sin(pi*sat(flying/.7)):high?.88:.76;
+ if(shotKind==='chip'&&g.read>0&&ball.h>1.25)return false; // over his head before he can jump
  if(ball.h>(p.dive?2.1:high?2.5:2.02)||dist(p,ball)>=reach)return false;
  if(owner>=0){take(p.i);return true}
  let pace=hyp(ball.vx,ball.vz),stretch=Math.abs(ball.z-p.z),side=Math.sign(ball.z-p.z)||Math.sign(ball.z)||1,shot=pace>9&&ball.vx*out<0&&!(lastPass&&ball.h>1);
@@ -79,7 +82,8 @@ function keeperTouch(p,diff){
  let push=()=>{lastTouch=last=p.i;lock=.36;lastPass=false;spin=0;airtime=0;p.react=Math.min(p.react,skillOf(lvl,[.9,.65,.45]));sound('kick')};
  if(crowd){cue(p,'punch',.43);ball.vx=out*11;ball.vz=side*7;ball.vy=4.2;push();return true}
  if(p.dive&&stretch>1.12&&Math.random()>skillOf(lvl,[.5,.66,.84])-(ball.h>1.75?.16:0)){g.beat=.5;ball.vx*=.93;ball.vz+=side*.8;return false} // only a fingertip
- let effort=pace/30+stretch*.27+(ball.h>1.8?.2:0)+Math.random()*.14;
+ if(shotKind==='bolt'&&Math.random()<skillOf(lvl,[.6,.5,.4])){g.beat=.5;cue(p,'parry',.36);ball.vx*=.85;sound('kick');return false} // straight through his gloves
+ let effort=(shotKind==='bolt'?.3:0)+pace/30+stretch*.27+(ball.h>1.8?.2:0)+Math.random()*.14;
  if(effort<1.02+lvl*.05){
  if(cpu&&Math.random()<skillOf(lvl,[.1,.04,.01])){summary.saves[+cpu]++;cue(p,'parry',.36);ball.vx=out*2.6;ball.vz=side*3.4;ball.vy=1.2;push();return true} // rivals sometimes spill one
  take(p.i);return true}
@@ -102,7 +106,7 @@ function keeperRestart(p){
  if(hold<p.gk.wait+1.2)return;
  if(safeMate(p))mateKick('pass');else if(hold>p.gk.wait+2.5)mateKick('punt');return}
  if(p.i===0&&!trainingMode){
- if(queued){let q=queued;queued=null;act(q.name,q.duration,q.swipe,true);return}
+ if(queued){let q=queued;queued=null;act(q.name,q.duration,q.swipe,true,q.side);return}
  if(hold<4.5)return
  }else if(hold<p.gk.wait)return;
  if(safeMate(p))kick('pass');else if(hold>(p.i===0?6:p.gk.wait+2))kick(players.some(q=>q.i%5&&q.root.visible&&opp(q.i)===opp(p.i)&&spaceAt(q,+opp(q.i))>4.5)?'lob':'punt')
